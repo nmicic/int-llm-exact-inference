@@ -1,0 +1,213 @@
+{
+  "hardware": "AMD Ryzen 7 7700",
+  "warmups": 1,
+  "measured_repetitions": 3,
+  "prompt": "inference/prompts/map.ids",
+  "prompt_tokens": 64,
+  "decode_steps": 32,
+  "torch": "2.8.0+cpu",
+  "transformers": "4.55.4",
+  "paths": {
+    "bf16-sdpa": {
+      "setup_ms": 614.573,
+      "median_prefill_ms": 98.184099,
+      "median_decode_ms_per_token": 54.27703690625,
+      "median_request_ms": 1835.6622169999998,
+      "samples_prefill_decode_ms": [
+        [
+          98.797036,
+          1736.865181
+        ],
+        [
+          97.855244,
+          1764.094273
+        ],
+        [
+          98.184099,
+          1733.385786
+        ]
+      ],
+      "greedy_ids": [
+        278,
+        19372,
+        29892,
+        1183,
+        1476,
+        263,
+        7934,
+        3050,
+        29889,
+        22804,
+        29892,
+        1183,
+        1476,
+        263,
+        5716,
+        10423,
+        411,
+        2578,
+        25414,
+        29889,
+        2296,
+        1476,
+        263,
+        2910,
+        393,
+        5331,
+        902,
+        304,
+        263,
+        7934,
+        4272,
+        29889,
+        2296
+      ],
+      "resident_parameter_bytes": 2200096768,
+      "streaming_weight_workspace_bytes": 0,
+      "decode_steps": 32,
+      "logits_sha256": "18beac26cbc7dfdc8fb43715f37f6b7ab44016ee3c9f90c944adcef31eadbd4c",
+      "threads": 8,
+      "logical_cpu_affinity": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "mgwi-q16-reference": {
+      "setup_ms": 1508.449,
+      "median_prefill_ms": 5358.175343,
+      "median_decode_ms_per_token": 93.676424375,
+      "median_request_ms": 8355.820923,
+      "samples_prefill_decode_ms": [
+        [
+          5382.114347,
+          3027.856184
+        ],
+        [
+          5334.049484,
+          2990.545385
+        ],
+        [
+          5358.175343,
+          2997.64558
+        ]
+      ],
+      "greedy_ids": [
+        278,
+        19372,
+        29892,
+        1183,
+        1476,
+        263,
+        7934,
+        3050,
+        29889,
+        22804,
+        29892,
+        1183,
+        1476,
+        263,
+        5716,
+        10423,
+        411,
+        2578,
+        25414,
+        29889,
+        2296,
+        1476,
+        263,
+        2910,
+        393,
+        5331,
+        902,
+        304,
+        263,
+        7934,
+        4272,
+        29892,
+        322
+      ],
+      "host_setup_ms": 0.477,
+      "decode_steps": 32,
+      "logits_sha256": "5dc887b93bc1a8591e1076a7840b923e6a43db842e6ac60e4175b06caf148589",
+      "threads": 8,
+      "logical_cpu_affinity": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "mgwi-upstream": {
+      "setup_ms": 0.431,
+      "median_prefill_ms": 24791.383308,
+      "median_decode_ms_per_token": 392.061033125,
+      "median_request_ms": 37381.326131,
+      "samples_prefill_decode_ms": [
+        [
+          24858.216467,
+          12545.95306
+        ],
+        [
+          24775.987926,
+          12506.193872
+        ],
+        [
+          24791.383308,
+          12589.942823
+        ]
+      ],
+      "greedy_ids": [
+        278,
+        19372,
+        29892,
+        1183,
+        1476,
+        263,
+        7934,
+        3050,
+        29889,
+        22804,
+        29892,
+        1183,
+        1476,
+        263,
+        5716,
+        10423,
+        411,
+        2578,
+        25414,
+        29889,
+        2296,
+        1476,
+        263,
+        2910,
+        393,
+        5331,
+        902,
+        304,
+        263,
+        7934,
+        4272,
+        29889,
+        2296
+      ],
+      "host_setup_ms": 0.43,
+      "decode_steps": 32,
+      "logits_sha256": "080d44a43d243c304551b4bed935d34196be4c9c448977ff4545c842e23cde78",
+      "threads": 1,
+      "logical_cpu_affinity": [
+        0
+      ]
+    }
+  }
+}

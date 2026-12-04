@@ -1,0 +1,10 @@
+GPU NVIDIA GeForce RTX 5090 sm_120 runtime=12080 driver=13000 cuBLAS=120804
+12 passes; first on-device weight pack 0.118 ms; packed 6291456 B vs Q48 4194304 B
+fifth weight pack 26.688 us
+M padded reps wide1_us wide4_us CRT_us bestwide/CRT encode_us GEMM_us restore_us verified_outputs
+1 8 9 9.472 19.808 18.880 0.502 3.744 9.216 9.216 256
+sustained M=1 calls=64 direct_us=8.239 crt_us=14.608 ratio=0.564
+24 24 9 22.528 24.576 19.456 1.158 6.144 9.088 8.768 6144
+sustained M=24 calls=64 direct_us=20.540 crt_us=18.485 ratio=1.111
+128 128 9 98.304 88.064 31.712 2.777 14.336 11.168 8.704 32768
+sustained M=128 calls=64 direct_us=72.155 crt_us=28.786 ratio=2.507

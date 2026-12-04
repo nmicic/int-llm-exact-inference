@@ -1,0 +1,12 @@
+/build/
+/.cache/
+__pycache__/
+/models/
+/work/
+/hub-bundle/
+/.venv/
+*.mgw
+*.mgwi
+*.safetensors
+*.bin
+.DS_Store

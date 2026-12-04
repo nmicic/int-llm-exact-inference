@@ -1,0 +1,1134 @@
+{
+  "map": {
+    "prompt_ids": [
+      1,
+      319,
+      619,
+      1182,
+      13956,
+      297,
+      263,
+      2319,
+      14378,
+      5720,
+      1476,
+      385,
+      2030,
+      2910,
+      2768,
+      263,
+      3143,
+      29889,
+      450,
+      2910,
+      10018,
+      263,
+      12474,
+      2224,
+      1549,
+      278,
+      13569,
+      29892,
+      4822,
+      263,
+      8580,
+      29892,
+      322,
+      701,
+      304,
+      263,
+      19372,
+      29889,
+      3118,
+      7250,
+      1183,
+      4870,
+      287,
+      18423,
+      29892,
+      263,
+      10906,
+      725,
+      29892,
+      322,
+      902,
+      451,
+      19273,
+      29892,
+      322,
+      8459,
+      304,
+      1101,
+      278,
+      2224,
+      29889,
+      1932,
+      1183,
+      7450
+    ],
+    "bf16": {
+      "logits_sha256": "471ace5995836df8098efa32df72248cebf288aa40023a3e7f7fa4fdc337094a",
+      "greedy_ids": [
+        278,
+        19372,
+        29892,
+        1183,
+        1476,
+        263,
+        7934,
+        3050,
+        29889,
+        22804,
+        29892,
+        1183,
+        1476,
+        263,
+        5716,
+        10423,
+        411,
+        2578,
+        25414,
+        29889,
+        2296,
+        1476,
+        263,
+        2910,
+        393,
+        5331,
+        902,
+        304,
+        263,
+        7934,
+        4272,
+        29889,
+        2296
+      ],
+      "runs": {
+        "forward": {
+          "setup_ms": 1094.401,
+          "median_prefill_ms": 4.203013,
+          "median_decode_ms_per_token": 2.7993576875,
+          "median_request_ms": 93.785462,
+          "samples_prefill_decode_ms": [
+            [
+              4.249726,
+              89.569354
+            ],
+            [
+              4.196804,
+              89.5492
+            ],
+            [
+              4.20319,
+              89.536161
+            ],
+            [
+              4.201742,
+              89.560757
+            ],
+            [
+              4.200901,
+              89.615553
+            ],
+            [
+              4.203929,
+              89.575674
+            ],
+            [
+              4.202079,
+              89.591914
+            ],
+            [
+              4.208836,
+              89.587372
+            ],
+            [
+              4.202243,
+              89.583219
+            ],
+            [
+              4.211852,
+              89.594654
+            ],
+            [
+              4.203013,
+              89.579446
+            ]
+          ],
+          "resident_parameter_bytes": 2200096768,
+          "streaming_weight_workspace_bytes": 0,
+          "device_setup_delta_bytes": 2524971008,
+          "decode_steps": 32
+        },
+        "reverse": {
+          "setup_ms": 1094.282,
+          "median_prefill_ms": 4.246702,
+          "median_decode_ms_per_token": 2.80203140625,
+          "median_request_ms": 93.898037,
+          "samples_prefill_decode_ms": [
+            [
+              4.260932,
+              89.953012
+            ],
+            [
+              4.273552,
+              89.665005
+            ],
+            [
+              4.246702,
+              89.59138
+            ],
+            [
+              4.231803,
+              89.666234
+            ],
+            [
+              4.231397,
+              89.660916
+            ],
+            [
+              4.243747,
+              89.602815
+            ],
+            [
+              4.254818,
+              89.683504
+            ]
+          ],
+          "resident_parameter_bytes": 2200096768,
+          "streaming_weight_workspace_bytes": 0,
+          "device_setup_delta_bytes": 2524971008,
+          "decode_steps": 32
+        }
+      },
+      "fixed_position_runs": {
+        "forward": {
+          "setup_ms": 2668.398,
+          "median_prefill_ms": 4.583577,
+          "median_decode_ms_per_token": 3.087162,
+          "median_request_ms": 103.361721,
+          "samples_prefill_decode_ms": [
+            [
+              4.569366,
+              98.789184
+            ],
+            [
+              4.617612,
+              98.810414
+            ],
+            [
+              4.573699,
+              98.723874
+            ],
+            [
+              4.586065,
+              98.787518
+            ],
+            [
+              4.58611,
+              98.890597
+            ],
+            [
+              4.583577,
+              98.748118
+            ],
+            [
+              4.57237,
+              98.676298
+            ],
+            [
+              4.574326,
+              98.782042
+            ],
+            [
+              4.544731,
+              98.81699
+            ],
+            [
+              4.620486,
+              99.192742
+            ],
+            [
+              4.590338,
+              98.829393
+            ]
+          ],
+          "resident_parameter_bytes": 2200096768,
+          "streaming_weight_workspace_bytes": 0,
+          "device_setup_delta_bytes": 2686451712,
+          "decode_steps": 32
+        },
+        "reverse": {
+          "setup_ms": 2655.75,
+          "median_prefill_ms": 4.573715,
+          "median_decode_ms_per_token": 3.08806534375,
+          "median_request_ms": 103.393768,
+          "samples_prefill_decode_ms": [
+            [
+              4.588422,
+              99.013591
+            ],
+            [
+              4.585497,
+              98.831671
+            ],
+            [
+              4.558656,
+              98.867404
+            ],
+            [
+              4.575677,
+              98.818091
+            ],
+            [
+              4.573715,
+              98.787091
+            ],
+            [
+              4.545007,
+              98.775292
+            ],
+            [
+              4.572446,
+              98.783715
+            ]
+          ],
+          "resident_parameter_bytes": 2200096768,
+          "streaming_weight_workspace_bytes": 0,
+          "device_setup_delta_bytes": 2686451712,
+          "decode_steps": 32
+        }
+      },
+      "reused_io_runs": {
+        "forward": {
+          "setup_ms": 1096.392,
+          "median_prefill_ms": 4.219181,
+          "median_decode_ms_per_token": 2.776470375,
+          "median_request_ms": 93.071815,
+          "samples_prefill_decode_ms": [
+            [
+              4.220887,
+              88.835824
+            ],
+            [
+              4.191195,
+              88.896695
+            ],
+            [
+              4.222863,
+              88.830293
+            ],
+            [
+              4.216207,
+              88.847052
+            ],
+            [
+              4.220887,
+              88.936501
+            ],
+            [
+              4.219181,
+              88.766796
+            ],
+            [
+              4.216138,
+              88.860388
+            ],
+            [
+              4.227279,
+              88.827985
+            ],
+            [
+              4.214551,
+              88.957864
+            ],
+            [
+              4.232876,
+              88.838939
+            ],
+            [
+              4.215316,
+              88.88982
+            ]
+          ],
+          "resident_parameter_bytes": 2200096768,
+          "streaming_weight_workspace_bytes": 0,
+          "device_setup_delta_bytes": 2524971008,
+          "decode_steps": 32
+        },
+        "reverse": {
+          "setup_ms": 1094.93,
+          "median_prefill_ms": 4.2235,
+          "median_decode_ms_per_token": 2.778099375,
+          "median_request_ms": 93.087532,
+          "samples_prefill_decode_ms": [
+            [
+              4.202771,
+              88.875506
+            ],
+            [
+              4.182858,
+              88.901071
+            ],
+            [
+              4.2235,
+              89.00444
+            ],
+            [
+              4.222481,
+              88.865051
+            ],
+            [
+              4.264925,
+              88.927247
+            ],
+            [
+              4.233473,
+              88.807317
+            ],
+            [
+              4.22528,
+              88.89918
+            ]
+          ],
+          "resident_parameter_bytes": 2200096768,
+          "streaming_weight_workspace_bytes": 0,
+          "device_setup_delta_bytes": 2524971008,
+          "decode_steps": 32
+        }
+      }
+    },
+    "integer": {
+      "mgwi": {
+        "oracle_logits_sha256": "080d44a43d243c304551b4bed935d34196be4c9c448977ff4545c842e23cde78",
+        "exact_logits_per_method_and_order": 1056000,
+        "greedy_ids": [
+          278,
+          19372,
+          29892,
+          1183,
+          1476,
+          263,
+          7934,
+          3050,
+          29889,
+          22804,
+          29892,
+          1183,
+          1476,
+          263,
+          5716,
+          10423,
+          411,
+          2578,
+          25414,
+          29889,
+          2296,
+          1476,
+          263,
+          2910,
+          393,
+          5331,
+          902,
+          304,
+          263,
+          7934,
+          4272,
+          29889,
+          2296
+        ],
+        "bf16_comparison": {
+          "matching_greedy_prefix": 33,
+          "same_context_logits": 1056000,
+          "same_context_mean_abs_error": 0.02893151988401602,
+          "same_context_max_abs_error": 0.19574748741368353
+        },
+        "methods": {
+          "direct": {
+            "forward": {
+              "setup_ms": 1890.404,
+              "median_prefill_ms": 28.281362,
+              "median_decode_ms_per_token": 2.9988313125,
+              "median_request_ms": 124.249443,
+              "samples_prefill_decode_ms": [
+                [
+                  28.292135,
+                  95.993794
+                ],
+                [
+                  28.255643,
+                  95.965253
+                ],
+                [
+                  28.285482,
+                  95.960519
+                ],
+                [
+                  28.269899,
+                  95.979544
+                ],
+                [
+                  28.290634,
+                  95.971733
+                ],
+                [
+                  28.281362,
+                  95.946821
+                ],
+                [
+                  28.277724,
+                  95.941196
+                ],
+                [
+                  28.292624,
+                  95.962602
+                ],
+                [
+                  28.277524,
+                  95.958673
+                ],
+                [
+                  28.313762,
+                  95.958604
+                ],
+                [
+                  28.266236,
+                  95.994655
+                ]
+              ],
+              "host_setup_ms": 0.538,
+              "projection_bytes": 2068840448,
+              "resident_parameter_bytes": 2200096768,
+              "streaming_weight_workspace_bytes": 0,
+              "device_setup_delta_bytes": 2275409920,
+              "decode_steps": 32
+            },
+            "reverse": {
+              "setup_ms": 1882.097,
+              "median_prefill_ms": 28.314656,
+              "median_decode_ms_per_token": 2.9955285,
+              "median_request_ms": 124.174711,
+              "samples_prefill_decode_ms": [
+                [
+                  28.281172,
+                  95.856912
+                ],
+                [
+                  28.314656,
+                  95.787306
+                ],
+                [
+                  28.313724,
+                  95.860987
+                ],
+                [
+                  28.328996,
+                  95.851664
+                ],
+                [
+                  28.316757,
+                  95.827226
+                ],
+                [
+                  28.30538,
+                  95.879813
+                ],
+                [
+                  28.345934,
+                  95.9014
+                ]
+              ],
+              "host_setup_ms": 0.446,
+              "projection_bytes": 2068840448,
+              "resident_parameter_bytes": 2200096768,
+              "streaming_weight_workspace_bytes": 0,
+              "device_setup_delta_bytes": 2275409920,
+              "decode_steps": 32
+            }
+          },
+          "mixed": {
+            "forward": {
+              "setup_ms": 1934.382,
+              "median_prefill_ms": 10.042792,
+              "median_decode_ms_per_token": 2.9981761875,
+              "median_request_ms": 105.98262,
+              "samples_prefill_decode_ms": [
+                [
+                  10.032009,
+                  95.957735
+                ],
+                [
+                  10.038974,
+                  96.080472
+                ],
+                [
+                  10.04598,
+                  95.985171
+                ],
+                [
+                  10.04369,
+                  95.927601
+                ],
+                [
+                  10.031042,
+                  95.951578
+                ],
+                [
+                  10.04171,
+                  95.923733
+                ],
+                [
+                  10.043618,
+                  95.953865
+                ],
+                [
+                  10.043784,
+                  95.941638
+                ],
+                [
+                  10.032196,
+                  95.896203
+                ],
+                [
+                  10.043593,
+                  95.903164
+                ],
+                [
+                  10.042792,
+                  95.894174
+                ]
+              ],
+              "host_setup_ms": 0.546,
+              "projection_bytes": 12726566912,
+              "resident_parameter_bytes": 12857823232,
+              "streaming_weight_workspace_bytes": 0,
+              "device_setup_delta_bytes": 13054771200,
+              "matrices_by_pass_count": {
+                "11": 154
+              },
+              "decode_steps": 32
+            },
+            "reverse": {
+              "setup_ms": 1901.712,
+              "median_prefill_ms": 10.039568,
+              "median_decode_ms_per_token": 2.9938731875,
+              "median_request_ms": 105.848595,
+              "samples_prefill_decode_ms": [
+                [
+                  10.050665,
+                  95.803942
+                ],
+                [
+                  10.039528,
+                  95.843626
+                ],
+                [
+                  10.04671,
+                  95.835851
+                ],
+                [
+                  10.039568,
+                  95.78095
+                ],
+                [
+                  10.034772,
+                  95.802059
+                ],
+                [
+                  10.035759,
+                  95.812836
+                ],
+                [
+                  10.042645,
+                  95.80227
+                ]
+              ],
+              "host_setup_ms": 0.447,
+              "projection_bytes": 12726566912,
+              "resident_parameter_bytes": 12857823232,
+              "streaming_weight_workspace_bytes": 0,
+              "device_setup_delta_bytes": 13054771200,
+              "matrices_by_pass_count": {
+                "11": 154
+              },
+              "decode_steps": 32
+            }
+          },
+          "stream-mixed": {
+            "forward": {
+              "setup_ms": 1888.311,
+              "median_prefill_ms": 15.586713,
+              "median_decode_ms_per_token": 2.995010125,
+              "median_request_ms": 111.422955,
+              "samples_prefill_decode_ms": [
+                [
+                  15.586713,
+                  95.872123
+                ],
+                [
+                  15.575141,
+                  95.832884
+                ],
+                [
+                  15.585724,
+                  95.83706
+                ],
+                [
+                  15.58583,
+                  95.840324
+                ],
+                [
+                  15.589364,
+                  95.895684
+                ],
+                [
+                  15.574326,
+                  95.848629
+                ],
+                [
+                  15.58797,
+                  95.913754
+                ],
+                [
+                  15.596631,
+                  95.8127
+                ],
+                [
+                  15.589315,
+                  95.904831
+                ],
+                [
+                  15.59825,
+                  95.824704
+                ],
+                [
+                  15.585352,
+                  95.817224
+                ]
+              ],
+              "host_setup_ms": 0.451,
+              "projection_bytes": 2068840448,
+              "resident_parameter_bytes": 2200096768,
+              "streaming_weight_workspace_bytes": 126877696,
+              "device_setup_delta_bytes": 2432696320,
+              "matrices_by_pass_count": {
+                "11": 154
+              },
+              "decode_steps": 32
+            },
+            "reverse": {
+              "setup_ms": 1890.256,
+              "median_prefill_ms": 15.598524,
+              "median_decode_ms_per_token": 3.00024490625,
+              "median_request_ms": 111.60636099999999,
+              "samples_prefill_decode_ms": [
+                [
+                  15.603967,
+                  96.012515
+                ],
+                [
+                  15.597892,
+                  96.010471
+                ],
+                [
+                  15.590403,
+                  96.002808
+                ],
+                [
+                  15.598107,
+                  95.968546
+                ],
+                [
+                  15.598524,
+                  96.007837
+                ],
+                [
+                  15.611145,
+                  96.056572
+                ],
+                [
+                  15.609992,
+                  95.991842
+                ]
+              ],
+              "host_setup_ms": 0.451,
+              "projection_bytes": 2068840448,
+              "resident_parameter_bytes": 2200096768,
+              "streaming_weight_workspace_bytes": 126877696,
+              "device_setup_delta_bytes": 2432696320,
+              "matrices_by_pass_count": {
+                "11": 154
+              },
+              "decode_steps": 32
+            }
+          }
+        }
+      },
+      "mgwi-q16": {
+        "oracle_logits_sha256": "5dc887b93bc1a8591e1076a7840b923e6a43db842e6ac60e4175b06caf148589",
+        "exact_logits_per_method_and_order": 1056000,
+        "greedy_ids": [
+          278,
+          19372,
+          29892,
+          1183,
+          1476,
+          263,
+          7934,
+          3050,
+          29889,
+          22804,
+          29892,
+          1183,
+          1476,
+          263,
+          5716,
+          10423,
+          411,
+          2578,
+          25414,
+          29889,
+          2296,
+          1476,
+          263,
+          2910,
+          393,
+          5331,
+          902,
+          304,
+          263,
+          7934,
+          4272,
+          29892,
+          322
+        ],
+        "bf16_comparison": {
+          "matching_greedy_prefix": 31,
+          "same_context_logits": 1024000,
+          "same_context_mean_abs_error": 0.02991228891571518,
+          "same_context_max_abs_error": 0.2162628173828125
+        },
+        "methods": {
+          "direct": {
+            "forward": {
+              "setup_ms": 1870.065,
+              "median_prefill_ms": 15.985663,
+              "median_decode_ms_per_token": 2.50064475,
+              "median_request_ms": 96.005436,
+              "samples_prefill_decode_ms": [
+                [
+                  15.985744,
+                  80.0079
+                ],
+                [
+                  15.972967,
+                  80.03957
+                ],
+                [
+                  15.984804,
+                  80.020632
+                ],
+                [
+                  15.984499,
+                  80.041942
+                ],
+                [
+                  15.986362,
+                  79.959072
+                ],
+                [
+                  15.977579,
+                  79.990852
+                ],
+                [
+                  15.988238,
+                  79.985476
+                ],
+                [
+                  15.990339,
+                  80.027566
+                ],
+                [
+                  15.985942,
+                  79.987187
+                ],
+                [
+                  15.977547,
+                  80.036462
+                ],
+                [
+                  15.985663,
+                  80.038767
+                ]
+              ],
+              "host_setup_ms": 0.455,
+              "projection_bytes": 2068840448,
+              "resident_parameter_bytes": 2200096768,
+              "streaming_weight_workspace_bytes": 0,
+              "device_setup_delta_bytes": 2264924160,
+              "decode_steps": 32
+            },
+            "reverse": {
+              "setup_ms": 1864.914,
+              "median_prefill_ms": 15.997787,
+              "median_decode_ms_per_token": 2.4998904375,
+              "median_request_ms": 95.989744,
+              "samples_prefill_decode_ms": [
+                [
+                  15.989306,
+                  79.996494
+                ],
+                [
+                  15.990894,
+                  79.982513
+                ],
+                [
+                  15.998875,
+                  79.989019
+                ],
+                [
+                  15.997787,
+                  80.004201
+                ],
+                [
+                  15.999557,
+                  80.004307
+                ],
+                [
+                  16.002054,
+                  79.98769
+                ],
+                [
+                  15.988931,
+                  80.06065
+                ]
+              ],
+              "host_setup_ms": 0.474,
+              "projection_bytes": 2068840448,
+              "resident_parameter_bytes": 2200096768,
+              "streaming_weight_workspace_bytes": 0,
+              "device_setup_delta_bytes": 2264924160,
+              "decode_steps": 32
+            }
+          },
+          "mixed": {
+            "forward": {
+              "setup_ms": 1898.265,
+              "median_prefill_ms": 6.575795,
+              "median_decode_ms_per_token": 2.50614696875,
+              "median_request_ms": 86.771477,
+              "samples_prefill_decode_ms": [
+                [
+                  6.578198,
+                  80.196944
+                ],
+                [
+                  6.5788,
+                  80.207817
+                ],
+                [
+                  6.575795,
+                  80.191005
+                ],
+                [
+                  6.575787,
+                  80.254718
+                ],
+                [
+                  6.574897,
+                  80.226205
+                ],
+                [
+                  6.573706,
+                  80.196335
+                ],
+                [
+                  6.578334,
+                  80.182181
+                ],
+                [
+                  6.573513,
+                  80.170144
+                ],
+                [
+                  6.574774,
+                  80.196703
+                ],
+                [
+                  6.582396,
+                  80.186448
+                ],
+                [
+                  6.577651,
+                  80.210261
+                ]
+              ],
+              "host_setup_ms": 0.542,
+              "projection_bytes": 8851030016,
+              "resident_parameter_bytes": 8982286336,
+              "streaming_weight_workspace_bytes": 0,
+              "device_setup_delta_bytes": 9162457088,
+              "matrices_by_pass_count": {
+                "7": 154
+              },
+              "decode_steps": 32
+            },
+            "reverse": {
+              "setup_ms": 1897.076,
+              "median_prefill_ms": 6.577504,
+              "median_decode_ms_per_token": 2.50587365625,
+              "median_request_ms": 86.76258399999999,
+              "samples_prefill_decode_ms": [
+                [
+                  6.580728,
+                  80.197935
+                ],
+                [
+                  6.577504,
+                  80.147741
+                ],
+                [
+                  6.576139,
+                  80.187957
+                ],
+                [
+                  6.577679,
+                  80.218352
+                ],
+                [
+                  6.573652,
+                  80.188932
+                ],
+                [
+                  6.581816,
+                  80.136782
+                ],
+                [
+                  6.565756,
+                  80.127328
+                ]
+              ],
+              "host_setup_ms": 0.544,
+              "projection_bytes": 8851030016,
+              "resident_parameter_bytes": 8982286336,
+              "streaming_weight_workspace_bytes": 0,
+              "device_setup_delta_bytes": 9162457088,
+              "matrices_by_pass_count": {
+                "7": 154
+              },
+              "decode_steps": 32
+            }
+          },
+          "stream-mixed": {
+            "forward": {
+              "setup_ms": 1884.182,
+              "median_prefill_ms": 9.289803,
+              "median_decode_ms_per_token": 2.502036125,
+              "median_request_ms": 89.352625,
+              "samples_prefill_decode_ms": [
+                [
+                  9.291156,
+                  80.075107
+                ],
+                [
+                  9.282012,
+                  80.043745
+                ],
+                [
+                  9.281491,
+                  80.071134
+                ],
+                [
+                  9.289062,
+                  80.046991
+                ],
+                [
+                  9.289529,
+                  80.037386
+                ],
+                [
+                  9.292006,
+                  80.053497
+                ],
+                [
+                  9.289966,
+                  80.045938
+                ],
+                [
+                  9.289713,
+                  80.071023
+                ],
+                [
+                  9.302046,
+                  80.067372
+                ],
+                [
+                  9.292584,
+                  80.065156
+                ],
+                [
+                  9.289803,
+                  80.088638
+                ]
+              ],
+              "host_setup_ms": 0.452,
+              "projection_bytes": 2068840448,
+              "resident_parameter_bytes": 2200096768,
+              "streaming_weight_workspace_bytes": 80740352,
+              "device_setup_delta_bytes": 2369781760,
+              "matrices_by_pass_count": {
+                "7": 154
+              },
+              "decode_steps": 32
+            },
+            "reverse": {
+              "setup_ms": 1890.601,
+              "median_prefill_ms": 9.292781,
+              "median_decode_ms_per_token": 2.5018591875,
+              "median_request_ms": 89.35215099999999,
+              "samples_prefill_decode_ms": [
+                [
+                  9.294097,
+                  80.067667
+                ],
+                [
+                  9.291268,
+                  80.049415
+                ],
+                [
+                  9.28998,
+                  80.050323
+                ],
+                [
+                  9.294014,
+                  80.050148
+                ],
+                [
+                  9.291389,
+                  80.060762
+                ],
+                [
+                  9.292781,
+                  80.068741
+                ],
+                [
+                  9.297628,
+                  80.059494
+                ]
+              ],
+              "host_setup_ms": 0.537,
+              "projection_bytes": 2068840448,
+              "resident_parameter_bytes": 2200096768,
+              "streaming_weight_workspace_bytes": 80740352,
+              "device_setup_delta_bytes": 2369781760,
+              "matrices_by_pass_count": {
+                "7": 154
+              },
+              "decode_steps": 32
+            }
+          }
+        }
+      }
+    }
+  }
+}
