@@ -109,3 +109,15 @@ build/infer-gpu build/width-gpu: inference/fixed_ops.hpp inference/q16_scale.hpp
 
 build/width-edges: validation/width_edges.cu inference/plan.hpp inference/width.cuh inference/q16_scale.hpp inference/model.h src/gpu_folded.cuh src/gpu_common.cuh src/spike.hpp | build
 	$(NVCC) $(NVCCFLAGS) -arch=$(CUDA_ARCH) -Isrc -Iinference $< -lcublas -o $@
+
+# Exact Q16.16 CPU engine with bit-packed rows; q16-ref is linked in as its control.
+Q16_FAST_FLAGS ?= $(NATIVE_FLAGS) $(OMP_FLAGS)
+build/width-fast: inference/bench.cpp inference/q16_fast.cpp inference/q16_reference.cpp inference/packed_dot.hpp inference/fixed_ops.hpp inference/q16_scale.hpp inference/model.h inference/plan.hpp src/spike.hpp $(INT_LLM)/fp_math.h build/mgwi-model.o
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(Q16_FAST_FLAGS) -std=c++17 -O3 -fwrapv -DINFERENCE_Q16_REFERENCE -DINFERENCE_Q16_FAST -Isrc -I"$(INT_LLM)" $< inference/q16_fast.cpp inference/q16_reference.cpp build/mgwi-model.o -o $@
+
+build/packed-edges: validation/packed_edges.cpp inference/packed_dot.hpp inference/q16_scale.hpp | build
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(Q16_FAST_FLAGS) -std=c++17 -O3 -fwrapv -Iinference $< -o $@
+
+.PHONY: check-packed
+check-packed: build/packed-edges
+	build/packed-edges

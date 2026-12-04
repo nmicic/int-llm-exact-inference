@@ -13,6 +13,10 @@
 void q16_reference_init(Shape);
 void q16_reference(const int *, int, int, int64_t *);
 #endif
+#ifdef INFERENCE_Q16_FAST
+void q16_fast_init(Shape);
+void q16_fast(const int *, int, int, int64_t *);
+#endif
 #ifdef INFERENCE_OMP
 void parallel_init(Shape, bool);
 #endif
@@ -36,12 +40,16 @@ static int number(const char *s, int max) {
 int main(int argc, char **argv) {
     try {
         if (argc != 7 && argc != 8) throw std::runtime_error(
-            "usage: infer MGW_OR_MODEL_DIR upstream|q16-ref|cpu-wide|cpu-crt|direct|compact|crt|stream-crt|stream-mixed|mixed PROMPT.ids DECODE_STEPS REPS WARMUPS [LOGITS.bin]");
+            "usage: infer MGW_OR_MODEL_DIR upstream|q16-ref|q16-fast|cpu-wide|cpu-crt|direct|compact|crt|stream-crt|stream-mixed|mixed PROMPT.ids DECODE_STEPS REPS WARMUPS [LOGITS.bin]");
         std::string backend = argv[2];
         bool cpu = backend == "upstream";
 #ifdef INFERENCE_Q16_REFERENCE
         bool q16 = backend == "q16-ref";
         cpu = cpu || q16;
+#endif
+#ifdef INFERENCE_Q16_FAST
+        bool fast = backend == "q16-fast";
+        cpu = cpu || fast;
 #endif
 #ifdef INFERENCE_OMP
         bool threaded = backend == "cpu-wide" || backend == "cpu-crt";
@@ -74,10 +82,16 @@ int main(int argc, char **argv) {
 #ifdef INFERENCE_Q16_REFERENCE
         if (q16) q16_reference_init(shape);
 #endif
+#ifdef INFERENCE_Q16_FAST
+        if (fast) q16_fast_init(shape);
+#endif
         std::printf("setup_ms %.3f\n", now() - start);
         auto forward = model_reference;
 #ifdef INFERENCE_Q16_REFERENCE
         if (q16) forward = q16_reference;
+#endif
+#ifdef INFERENCE_Q16_FAST
+        if (fast) forward = q16_fast;
 #endif
 #ifdef INFERENCE_CUDA
         if (!cpu) forward = gpu_forward;
