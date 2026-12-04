@@ -31,7 +31,15 @@ template <> struct FixedOps<int32_t> {
     WIDTH_MATH static int32_t sub(int32_t a, int32_t b) { return clamp_q16(int64_t(a) - b); }
     WIDTH_MATH static int32_t dot(fp_i128 sum) { return clamp_q16(sum >> 16); }
     WIDTH_MATH static int32_t inverse(fp_i128 squares, int dim) {
-        fp_i128 mean = (squares << 16) / dim + INT64_C(2814749767);
+        return inverse_of_mean((squares << 16) / dim);
+    }
+    // inverse() for dim = 2^log_dim. The sum of squares is nonnegative, so the
+    // truncating quotient equals the shift and no 128-bit division is needed.
+    WIDTH_MATH static int32_t inverse_shift(fp_i128 squares, int log_dim) {
+        return inverse_of_mean((squares << 16) >> log_dim);
+    }
+    WIDTH_MATH static int32_t inverse_of_mean(fp_i128 mean) {
+        mean += INT64_C(2814749767);
         int scale = 0;
         while (mean > INT64_MAX) {
             mean >>= 2;

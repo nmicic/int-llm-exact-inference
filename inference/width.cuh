@@ -1,5 +1,6 @@
 #pragma once
 #include "gpu_common.cuh"
+#include "packed_dot.hpp"
 #include "q16_scale.hpp"
 #include <memory>
 #include <type_traits>
@@ -107,4 +108,221 @@ __global__ void direct_q16(const Weight *w, const int32_t *x, int rows, int k, i
         if (!lane && first + t < batch)
             out[(first + t) * rows + row] = clamp_q16(sums[t] >> shift);
     }
+}
+
+// Rows as 32-bit words that each hold four 8-bit, three 10-bit or two 16-bit
+// weights of one lane: word m of lane l holds columns l + 32*(count*m + i) for
+// i = 0..count-1, and the 32 lanes' words m are adjacent. A lane then loads one
+// word for up to four weights and extracts each with two constant shifts.
+//
+// Split warps of one block share a row: warp p takes words p, p + Split, ...
+// Small matrices leave most of the device idle and are bound by the length of
+// one lane's serial loop, which the split shortens. Split is a template
+// argument because a run-time stride slows the loop down.
+template <int Tokens, int Count, int Split>
+__device__ __forceinline__ void words_dot(const uint32_t *w, const int32_t *x, int k, int lane, int first, int part,
+                                          long long *sums) {
+    constexpr int bits = Count == 4 ? 8 : Count == 3 ? 10 : 16;
+    const int per_lane = k / 32;
+    int n = Count * part;
+    w += 32 * part;
+    for (; n + Count <= per_lane; n += Count * Split, w += 32 * Split) {
+        uint32_t word = *w;
+#pragma unroll
+        for (int i = 0; i < Count; ++i) {
+            int32_t a = int32_t(word << (32 - bits * (i + 1))) >> (32 - bits);
+#pragma unroll
+            for (int t = 0; t < Tokens; ++t)
+                sums[t] += (long long)a * x[(first + t) * k + lane + 32 * (n + i)];
+        }
+    }
+    if (n < per_lane) { // this warp owns the lane's partly filled last word
+        uint32_t word = *w;
+        for (int i = 0; n + i < per_lane; ++i) {
+            int32_t a = int32_t(word << (32 - bits * (i + 1))) >> (32 - bits);
+#pragma unroll
+            for (int t = 0; t < Tokens; ++t)
+                sums[t] += (long long)a * x[(first + t) * k + lane + 32 * (n + i)];
+        }
+    }
+}
+
+// Blocks hold eight warps, a multiple of every Split.
+template <int Tokens, int Split>
+__global__ void direct_words(const uint32_t *words, const uint32_t *offset, const uint8_t *count, const int32_t *x,
+                             int rows, int k, int batch, unsigned fraction, int32_t *out) {
+    __shared__ long long partial[8][Tokens];
+    const int lane = threadIdx.x % 32, local = threadIdx.x / 32;
+    const int warp = int(blockIdx.x) * (blockDim.x / 32) + local, part = warp % Split, group = warp / Split;
+    const int row = group % rows, first = (group / rows) * Tokens;
+    long long sums[Tokens]{};
+    if (first < batch) {
+        const uint32_t *w = words + offset[row] + lane;
+        switch (count[row]) {
+        case 4: words_dot<Tokens, 4, Split>(w, x, k, lane, first, part, sums); break;
+        case 3: words_dot<Tokens, 3, Split>(w, x, k, lane, first, part, sums); break;
+        default: words_dot<Tokens, 2, Split>(w, x, k, lane, first, part, sums);
+        }
+    }
+#pragma unroll
+    for (int t = 0; t < Tokens; ++t) {
+        for (int step = 16; step; step /= 2) {
+            long long value = __shfl_down_sync(0xffffffff, sums[t], step);
+            if (lane < step)
+                sums[t] += value;
+        }
+    }
+    if (Split > 1) {
+        if (!lane) {
+#pragma unroll
+            for (int t = 0; t < Tokens; ++t)
+                partial[local][t] = sums[t];
+        }
+        __syncthreads();
+        if (!lane && !part) {
+#pragma unroll
+            for (int t = 0; t < Tokens; ++t) {
+                sums[t] = 0;
+#pragma unroll
+                for (int p = 0; p < Split; ++p)
+                    sums[t] += partial[local + p][t];
+            }
+        }
+    }
+    if (lane || part)
+        return;
+#pragma unroll
+    for (int t = 0; t < Tokens; ++t)
+        if (first + t < batch)
+            out[(first + t) * rows + row] = clamp_q16(sums[t] >> fraction);
+}
+
+// Splits a row over as many warps (1, 2, 4 or 8) as keep the launch within `warps`.
+template <int Tokens>
+inline void launch_words(int warps, const uint32_t *words, const uint32_t *offset, const uint8_t *count,
+                         const int32_t *x, int rows, int k, int batch, unsigned fraction, int32_t *out) {
+    int groups = ((batch + Tokens - 1) / Tokens) * rows, split = 1;
+    while (split < 8 && groups * split * 2 <= warps)
+        split *= 2;
+    int grid = (groups * split + 7) / 8;
+    switch (split) {
+    case 8: direct_words<Tokens, 8><<<grid, 256>>>(words, offset, count, x, rows, k, batch, fraction, out); break;
+    case 4: direct_words<Tokens, 4><<<grid, 256>>>(words, offset, count, x, rows, k, batch, fraction, out); break;
+    case 2: direct_words<Tokens, 2><<<grid, 256>>>(words, offset, count, x, rows, k, batch, fraction, out); break;
+    default: direct_words<Tokens, 1><<<grid, 256>>>(words, offset, count, x, rows, k, batch, fraction, out);
+    }
+}
+
+// Host side of direct_words: the words, each row's first word and its weights per word.
+struct WordRows {
+    std::vector<uint32_t> words, offset;
+    std::vector<uint8_t> count;
+};
+inline WordRows word_rows(const int16_t *w, int rows, int k) {
+    if (k % 32)
+        throw std::runtime_error("word rows need k to be a multiple of 32");
+    WordRows out;
+    out.offset.resize(rows);
+    out.count.resize(rows);
+    const int per_lane = k / 32;
+    for (int r = 0; r < rows; ++r) {
+        const int16_t *row = w + size_t(r) * k;
+        auto range = std::minmax_element(row, row + k);
+        int width = packed::field_width(*range.first, *range.second);
+        int count = width <= 8 ? 4 : width <= 10 ? 3 : 2, bits = count == 4 ? 8 : count == 3 ? 10 : 16;
+        size_t base = out.words.size();
+        out.offset[r] = uint32_t(base);
+        out.count[r] = uint8_t(count);
+        out.words.resize(base + size_t((per_lane + count - 1) / count) * 32, 0);
+        for (int lane = 0; lane < 32; ++lane)
+            for (int n = 0; n < per_lane; ++n)
+                out.words[base + size_t(n / count) * 32 + lane] |=
+                    (uint32_t(uint16_t(row[lane + 32 * n])) & ((uint32_t(1) << bits) - 1)) << (bits * (n % count));
+    }
+    return out;
+}
+
+// Byte limbs: an exact batched projection from one INT8 GEMM, with no residue
+// planes. A weight is 256*w1 + w0 with signed bytes, which needs w <= 32639. An
+// activation is sum_b 256^b * s_b + 0x808080, where s_b are the bytes of
+// x ^ 0x00808080 read as signed. Stacking the two weight planes and the four
+// activation planes makes one GEMM yield the eight products D[a][b], and
+//   w . x = sum_{a,b} 256^(a+b) * D[a][b] + 0x808080 * (sum of the row's weights).
+// Each D is at most k * 128 * 128 in magnitude, inside int32 for k < 131072.
+__global__ void limb_weights(const int16_t *w, int count, int8_t *planes) {
+    int i = int(blockIdx.x) * blockDim.x + threadIdx.x;
+    if (i >= count)
+        return;
+    int low = int8_t(w[i]);
+    planes[i] = int8_t(low);
+    planes[count + i] = int8_t((w[i] - low) >> 8);
+}
+// The same two planes from word rows, one warp per row.
+__global__ void limb_weights_words(const uint32_t *words, const uint32_t *offset, const uint8_t *count, int rows, int k,
+                                   int8_t *planes) {
+    int row = (int(blockIdx.x) * blockDim.x + threadIdx.x) / 32, lane = threadIdx.x % 32;
+    if (row >= rows)
+        return;
+    const uint32_t *w = words + offset[row] + lane;
+    const int fields = count[row], bits = fields == 4 ? 8 : fields == 3 ? 10 : 16, per_lane = k / 32;
+    int8_t *low = planes + size_t(row) * k + lane, *high = low + size_t(rows) * k;
+    for (int n = 0; n < per_lane; n += fields, w += 32) {
+        uint32_t word = *w;
+        for (int i = 0; i < fields && n + i < per_lane; ++i) {
+            int a = int32_t(word << (32 - bits * (i + 1))) >> (32 - bits), byte = int8_t(a);
+            low[32 * (n + i)] = int8_t(byte);
+            high[32 * (n + i)] = int8_t((a - byte) >> 8);
+        }
+    }
+}
+__global__ void limb_inputs(const int32_t *x, int count, int8_t *planes) {
+    int i = int(blockIdx.x) * blockDim.x + threadIdx.x;
+    if (i >= count)
+        return;
+    uint32_t v = uint32_t(x[i]) ^ 0x00808080u;
+#pragma unroll
+    for (int b = 0; b < 4; ++b)
+        planes[size_t(b) * count + i] = int8_t(v >> (8 * b));
+}
+// dots is the (2*rows) x (4*padded) GEMM output: column b*padded + t, rows a*rows + r.
+__global__ void limb_combine(const int32_t *dots, const int32_t *row_sum, int rows, int padded, int batch,
+                             unsigned fraction, int32_t *out) {
+    int i = int(blockIdx.x) * blockDim.x + threadIdx.x;
+    if (i >= rows * batch)
+        return;
+    const int r = i % rows, t = i / rows;
+    long long sum = (long long)row_sum[r] * 0x808080;
+#pragma unroll
+    for (int b = 0; b < 4; ++b) {
+        const int32_t *column = dots + size_t(b * padded + t) * (2 * rows);
+        sum += (column[r] + column[rows + r] * 256LL) * (1LL << (8 * b));
+    }
+    out[i] = clamp_q16(sum >> fraction);
+}
+// Row sums for limb_combine; throws if a weight is too large for a signed high byte.
+inline std::vector<int32_t> limb_row_sums(const int16_t *w, int rows, int k) {
+    if (uint64_t(k) * 128 * 128 > INT32_MAX)
+        throw std::runtime_error("INT32 limb dot may overflow");
+    std::vector<int32_t> sums(rows);
+    for (int r = 0; r < rows; ++r) {
+        long long sum = 0;
+        for (int j = 0; j < k; ++j) {
+            int value = w[size_t(r) * k + j];
+            if (value > 32639)
+                throw std::runtime_error("a weight above 32639 does not split into two signed bytes");
+            sum += value;
+        }
+        sums[r] = int32_t(sum);
+    }
+    return sums;
+}
+// weights: two planes of rows*k bytes. inputs: four planes of padded*k bytes. out[token * rows + row].
+inline void limb_project(cublasHandle_t handle, const int8_t *weights, const int8_t *inputs, const int32_t *row_sum,
+                         int rows, int k, int padded, int batch, unsigned fraction, int32_t *dots, int32_t *out) {
+    const int alpha = 1, beta = 0;
+    ck(cublasGemmStridedBatchedEx(handle, CUBLAS_OP_T, CUBLAS_OP_N, 2 * rows, 4 * padded, k, &alpha, weights, CUDA_R_8I,
+                                  k, (long long)2 * rows * k, inputs, CUDA_R_8I, k, (long long)4 * padded * k, &beta,
+                                  dots, CUDA_R_32I, 2 * rows, (long long)8 * rows * padded, 1, CUBLAS_COMPUTE_32I,
+                                  CUBLAS_GEMM_DEFAULT));
+    limb_combine<<<blocks(rows * batch), 256>>>(dots, row_sum, rows, padded, batch, fraction, out);
 }

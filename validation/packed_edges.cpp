@@ -2,8 +2,9 @@
 //
 // It covers every field width, weights and activations at their signed limits,
 // every token grouping, both limb kernels and the int64 fallback. Each packed
-// row is also unpacked and compared with its source. Exit status 0 means every
-// value matched and every kernel was exercised.
+// row is also unpacked and compared with its source by the scalar reader and
+// the AVX-512 reader. Exit status 0 means every value matched and every kernel
+// was exercised.
 #include "packed_dot.hpp"
 #include <cstdio>
 #include <random>

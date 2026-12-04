@@ -106,6 +106,7 @@ build/width-gpu: inference/gpu.cu inference/kernels.cuh inference/bench.cpp infe
 	$(NVCC) $(NVCCFLAGS) -arch=$(CUDA_ARCH) --default-stream per-thread -DINFERENCE_CUDA -Isrc -Ibuild inference/gpu.cu inference/bench.cpp build/mgwi-model.o -lcublas -o $@
 build/infer-gpu build/width-gpu: inference/width.cuh
 build/infer-gpu build/width-gpu: inference/fixed_ops.hpp inference/q16_scale.hpp
+build/infer-gpu build/width-gpu build/width-edges: inference/packed_dot.hpp
 
 build/width-edges: validation/width_edges.cu inference/plan.hpp inference/width.cuh inference/q16_scale.hpp inference/model.h src/gpu_folded.cuh src/gpu_common.cuh src/spike.hpp | build
 	$(NVCC) $(NVCCFLAGS) -arch=$(CUDA_ARCH) -Isrc -Iinference $< -lcublas -o $@
@@ -121,3 +122,11 @@ build/packed-edges: validation/packed_edges.cpp inference/packed_dot.hpp inferen
 .PHONY: check-packed
 check-packed: build/packed-edges
 	build/packed-edges
+
+# GPU self-test of the INFER_FAST kernels against the kernels they replace.
+build/fast-edges: validation/fast_edges.cu inference/kernels.cuh inference/width.cuh inference/packed_dot.hpp inference/fixed_ops.hpp inference/q16_scale.hpp inference/model.h src/gpu_common.cuh build/device_math.cuh | build
+	$(NVCC) $(NVCCFLAGS) -arch=$(CUDA_ARCH) -Isrc -Iinference -Ibuild $< -lcublas -o $@
+
+# Host memory read bandwidth, the ceiling for a bandwidth-bound kernel.
+build/read-bandwidth: validation/read_bandwidth.c | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -O3 $(NATIVE_FLAGS) $(OMP_FLAGS) $< -o $@

@@ -125,7 +125,8 @@ void normalize(const int32_t *x, const Row &weights, int32_t *out) {
     fp_i128 squares = 0;
     for (int j = 0; j < shape.dim; ++j)
         squares += fp_i128(x[j]) * x[j];
-    int32_t inverse = Q::inverse(squares, shape.dim);
+    const int dim = shape.dim, log_dim = __builtin_ctz(unsigned(dim));
+    int32_t inverse = dim == 1 << log_dim ? Q::inverse_shift(squares, log_dim) : Q::inverse(squares, dim);
     for (int j = 0; j < shape.dim; ++j)
         out[j] = Q::mul(Q::mul(x[j], inverse), weights[j]);
 }
