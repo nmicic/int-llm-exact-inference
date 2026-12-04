@@ -130,3 +130,9 @@ build/fast-edges: validation/fast_edges.cu inference/kernels.cuh inference/width
 # Host memory read bandwidth, the ceiling for a bandwidth-bound kernel.
 build/read-bandwidth: validation/read_bandwidth.c | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) -O3 $(NATIVE_FLAGS) $(OMP_FLAGS) $< -o $@
+
+build/wide-digits: experiments/wide-digits/narrow_gemv.cu experiments/wide-digits/narrow_gpu.cuh experiments/wide-digits/narrow.h | build
+	$(NVCC) $(NVCCFLAGS) -arch=$(CUDA_ARCH) -Iexperiments/wide-digits $< -lcublas -lcublasLt -o $@
+
+build/export-wide: $(INT_LLM)/llama_int.c $(INT_LLM)/fp_math.h $(INT_LLM)/safetensors.h $(INT_LLM)/tokenizer.h | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(ORACLE_FLAGS) $(NATIVE_FLAGS) -I"$(INT_LLM)" $< -o $@
