@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 
 from cases import SEED
@@ -42,6 +43,16 @@ def verify(directory, quality_path):
     for a, b in zip(base, q["rows"]):
         if a["sha256"] != b["integer_sha256"] or a["rows"] != b["labels"]:
             raise ValueError(f"unverified quality logits at {a['id']}")
+    count = sum(r["labels"] for r in q["rows"])
+    means = {metric: sum(row[field] for row in q["rows"]) / count for metric, field in [
+        ("bf16_nll", "bf16_nll_sum"), ("integer_nll", "integer_nll_sum"),
+        ("bf16_top1_accuracy", "bf16_top1_correct"), ("integer_top1_accuracy", "integer_top1_correct"),
+        ("top1_agreement", "top1_matches"), ("kl_bf16_to_integer", "kl_bf16_integer_sum")]}
+    means.update(delta_nll=means["integer_nll"] - means["bf16_nll"],
+                 bf16_ppl=math.exp(means["bf16_nll"]), integer_ppl=math.exp(means["integer_nll"]))
+    if any(not math.isclose(q[key], value, rel_tol=1e-12, abs_tol=1e-14)
+           for key, value in means.items()):
+        raise ValueError("quality summary differs from its per-window scores")
     n = sum(r["rows"] for r in base)
     print(f"{len(base)} prompts, {n} vectors, {n * 32000:,} exact logits per engine; "
           f"{q['labels']} shared next-token labels; manifest seed {SEED}")

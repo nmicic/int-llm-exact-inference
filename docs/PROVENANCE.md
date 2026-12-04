@@ -1,0 +1,21 @@
+# Source and checkpoint provenance
+
+The repository includes the required C and C++ source. A build does not depend on sibling checkouts. Source headers retain their authorship and license notices.
+
+| Component | Origin | Use |
+|---|---|---|
+| `vendor/int-llm` | [Integer inference engine at 0b4b6d0](https://github.com/nmicic/int-llm/tree/0b4b6d04eb3e9e969d125804a154309eed3be9de) | Unmodified serial wide forward, model loader, arithmetic, deterministic fingerprint and native exporter |
+| `vendor/precision-ladder` | [Precision ladder at 7cc4b94](https://github.com/nmicic/int-llm-precision-ladder/tree/7cc4b9400185b9774a59c3228ab4c8af60ee770b) | MGWI loader, model definitions and BF16-to-MGWI converter |
+| BF16 checkpoint and tokenizer | [TinyLlama-1.1B-Chat-v1.0 at 5243d15](https://huggingface.co/TinyLlama/TinyLlama-1.1B-Chat-v1.0/tree/5243d158d6f4b356f1142ea8fd6a99cb5ac2c0e1) | Apache-2.0 base model, identical source for the three representations |
+| Quality sample | [WikiText-2 raw test split at b08601e](https://huggingface.co/datasets/Salesforce/wikitext/tree/b08601e04326c79dfdd32d625aee71d232d685c3/wikitext-2-raw-v1) | Sampled evaluation from WikiText by Merity et al. and Wikipedia contributors. Our release contains scores, row offsets and logit hashes. The generator reads the dataset from its publisher. |
+
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| BF16 SafeTensors | 2,200,119,864 | `6e6001da2106d4757498752a021df6c2bdc332c650aae4bae6b0c004dcf14933` |
+| F11/F12 MGWI | 2,200,116,192 | `fa733f5afdec220a91fbaae17ce00bcc20685f25afadd3eec92cfde0af1192c7` |
+| Q16.48 MGW | 8,800,406,496 | `7e8218d7f79a784f9d1868140fb16c3b9f5fbc45c19fb5c807ddcba5b41e32a8` |
+| Layer-zero fixture | 4,329,492 | `30092917eaf52b952b2e23f6f7a893e6da577bd488cf184cfd973a0b732d45f9` |
+
+The upstream arithmetic header hashes to `38520b39b86f5fe90f7d92cd3a3026877e16370f15a85c9b5f22079e291abf6c`. Both the precision-ladder copy and the [Q16.16 project at e31cf46](https://github.com/nmicic/int-llm-q16-16/tree/e31cf46a911076a82f6d51bc577a1cdded4e1b31) hash to `21d6952213c1afcd1ad22e9b7a630cfdc619d10f7497978d00a2a9a0d9d95735`. The comment edits compile to the same preprocessed source under native and portable arithmetic. All six builds produced fingerprint `c0d933ea340452ec`. The generated CUDA header hashes to `ffc3c4e353990cd87a2536788ebbc44eb52d6a89cb836c06171ee6849a81ad1e`. [Verification script](../validation/math_headers.py)
+
+The projection study draws on residue-number arithmetic and signed reconstruction. Mazumder, Calotoiu and Hoefler analyze Ozaki scheme II and the choice of low-precision matrix products for emulating FP64. Our target is a deterministic fixed-point transformer. The paper's FP64 speedups and our inference timings describe different operations and baselines. [Paper](https://arxiv.org/abs/2609.37693)
