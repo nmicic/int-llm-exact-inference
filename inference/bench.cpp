@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <stdexcept>
 #include <string>
@@ -69,6 +70,17 @@ int main(int argc, char **argv) {
         if (!input.eof() || prompt.empty() || prompt.size() > 2048) throw std::runtime_error("invalid prompt");
         int steps = number(argv[4], 2048), reps = number(argv[5], 1000);
         int warm = std::string(argv[6]) == "0" ? 0 : number(argv[6], 100);
+        std::vector<int> teacher;
+        if (const char *path = std::getenv("INFER_TEACHER_IDS")) {
+            std::ifstream targets(path);
+            int next;
+            while (targets >> next) {
+                if (next < 0 || next >= 32000) throw std::runtime_error("invalid teacher token");
+                teacher.push_back(next);
+            }
+            if (!targets.eof() || int(teacher.size()) != steps)
+                throw std::runtime_error("teacher file must contain one token per decode step");
+        }
         int batch = int(prompt.size());
         double start = now();
         Shape shape = model_open(argv[1], batch + steps);
@@ -105,7 +117,7 @@ int main(int argc, char **argv) {
             double ready = now();
             for (int i = 0; i < steps; ++i) {
                 int64_t *out = logits.data() + size_t(i + 1) * shape.vocab;
-                forward(&ids[i], 1, batch + i, out);
+                forward(teacher.empty() ? &ids[i] : &teacher[i], 1, batch + i, out);
                 ids[i + 1] = int(std::max_element(out, out + shape.vocab) - out);
             }
             double done = now();
