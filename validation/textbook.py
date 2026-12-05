@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent reviewer's checker for the int-llm-crt K-projection fixture.
+"""Independent reviewer's checker for the layer-zero K-projection fixture.
 
 Everything here uses Python arbitrary-precision integers and the textbook CRT
 formula  S = sum_i a_i * (P/m_i) * ((P/m_i)^-1 mod m_i)  (mod P).  Nothing is

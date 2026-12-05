@@ -2,12 +2,12 @@
 +++ b/llama_int.c
 @@ -1014 +1014,4 @@
 -static void matmul_vec(fixed_t *out, const int64_t *weight,
-+/* next-idea hook: every linear layer goes through matmul_vec(), which the
++/* Projection hook: every linear layer goes through matmul_vec(), which the
 + * including file defines; the original body below is kept as the oracle. */
 +NW_MATMUL_PROTO
 +static void matmul_vec_oracle(fixed_t *out, const int64_t *weight,
 @@ -2880,0 +2884 @@
-+    NW_LOGITS_HOOK(logits, cfg->vocab_size);   /* next-idea hook: hash the raw logits */
++    NW_LOGITS_HOOK(logits, cfg->vocab_size);   /* Logit hook: hash the raw logits */
 @@ -4590 +4594 @@
 -int main(int argc, char *argv[]) {
 +static int llama_int_main(int argc, char *argv[]) {
