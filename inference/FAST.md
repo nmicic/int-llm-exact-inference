@@ -18,3 +18,8 @@ At 64+32 the baseline integer GPU path took 86.68 ms. Enabling only word rows yi
 On the CPU, `q16-fast` unpacks weight rows at the precision each row requires. VNNI multiplies signed 16-bit weight and activation limbs. Accumulators widen before a checked bound is exceeded. Outlying cases use a scalar wide fallback. Bit packing reduces weight traffic during decode. Attention uses a magnitude check before the int64 shortcut and retains the signed-128 path. The exponential and SiLU tables contain outputs of the same integer functions used by the reference. Set `Q16_FAST_WIDTH=16` to measure unpacked rows. [CPU engine](q16_fast.cpp) · [Boundary tests](../validation/packed_edges.cpp)
 
 The controls include direct and pure CRT projections, cached and streamed plans, reference CPU, unpacked CPU, and intermediate precisions. The release provides paired samples for the repeated whole-request measurements. [Reproduction](../docs/REPRODUCE.md) · [Width comparison](WIDTH.md)
+
+
+## Original wide weights
+
+Set `INFER_FAST=limbs` with the wide GPU runner for batched Q16.48 projection, or select `wide-cuda` in the generation driver. Sixty-four-bit activations split into eight byte planes. A wide MGW matrix uses a per-row integer grid and sparse exact corrections. The separate CPU backend `cpu-digits` uses that lossless representation with VNNI and batches prompt positions. `cpu-digits-serial` provides a token-major control using the same weights and arithmetic. Both compute the prompt vocabulary head once. [Measured comparisons](WIDTH.md) · [CPU implementation](wide_cpu.inc)

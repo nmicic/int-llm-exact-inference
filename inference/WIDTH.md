@@ -29,11 +29,43 @@ These are medians from the original fast-kernel sweep. At 64+32, direct projecti
 
 The Ryzen CPU uses OpenMP across rows, lossless bit packing and two-limb AVX-512 VNNI projections. It widens partial sums according to checked magnitude bounds and falls back to wider arithmetic when required. An unpacked int16-row control took 1.431 s for 64+32, compared with 0.932 s for packed rows and 8.186 s for the signed-128 reference. BF16 took 1.831 s. Its 98 ms prefill beat the packed CPU's 131 ms, while integer decode took 25.0 vs 54.1 ms per step. Decode length changes the overall advantage. [CPU measurements](../results/cpu-fast.json) · [Dot-product implementation](packed_dot.hpp)
 
-## Wide checkpoint
+## CRT and byte limbs across widths
 
-Each of the 155 matrix plans certifies its inner dimension, accumulator range, common weight shift and largest absolute row sum. The implementation uses 13 residue channels on 33 matrices, 14 on 116, and 15 on six. The mixed GPU policy uses CRT for a long prefill and compact direct arithmetic for decode. For six prompt tokens it selects direct compact arithmetic throughout. Pure CRT also applies the residue method to single-token steps. Each GPU runner checks the signed CPU reference. [Range calculation](plan.hpp) · [Earlier end-to-end wide measurements](../results/inference.json)
+These are whole-model **prefill** times on the RTX 5090 for one sequence, in milliseconds. “Two-byte/Q16.48” uses the separately rounded F11/F12 MGWI with wide state. “Original/Q16.48” uses the full MGW. Its limb path derives a row grid and adds back the exact sparse tail. The six cells in each layout column represent distinct combinations of prompt length and numeric format. Each timing pools ten requests in two opposing orders, with identical logits required against the relevant CPU oracle. [Raw pairs, memory counters and hashes](../results/prefill-methods.json) · [Fresh CPU oracle hashes](../results/wide-cpu-oracles.json)
 
-In the new 64+8 measurements, all-direct took 112.03 and 112.08 ms, all-CRT took 100.65 and 100.64 ms, compact direct took 89.07 and 89.23 ms, and mixed took 41.02 ms in each order. The CPU produced the same 2,304,000 logit bytes as every GPU method. CRT is useful here against direct wide integer arithmetic. The fresh PyTorch BF16 CUDA graph control completed the same shape in 26.41 ms. For the wide model on the Ryzen, the 64+8 direct and CRT implementations took 11.81 and 20.15 seconds respectively. The full-model CRT weight planes alone occupy 14.50 GB. The small-cache projection comparison below has a different memory-access pattern. [Wide GPU rerun](../results/wide-rerun.json) · [New BF16 comparison](../results/wide-bf16.json) · [Earlier CPU and BF16 controls](../results/inference.json)
+| Checkpoint / state | Prompt tokens | CRT cached | Limbs cached | CRT streamed | Limbs streamed |
+|---|---:|---:|---:|---:|---:|
+| Two-byte / Q16.16 | 64 | 5.89 | **3.69** | 8.68 | **6.41** |
+| Two-byte / Q16.16 | 256 | 12.17 | **11.77** | 17.11 | **14.94** |
+| Two-byte / Q16.48 | 64 | 10.05 | **6.19** | 15.51 | **8.69** |
+| Two-byte / Q16.48 | 256 | **28.28** | 30.78 | 35.79 | **33.20** |
+| Original / Q16.48 | 64 | 11.72 | **7.96** | 23.21 | **11.34** |
+| Original / Q16.48 | 256 | **30.96** | 33.95 | 44.05 | **37.05** |
+
+Limbs won **10/12**, including **6/6 streamed comparisons**. The earlier sweep covered ten pairs and found the same eight winners among those ten. The two new pairs use streamed CRT on the original wide weights. That implementation keeps the raw wide decode representation, while streamed limbs keep compact decode weights. The table compares prefill only. Whole-request figures for that pair include different direct decode layouts. [Earlier sweep](../results/gpu-wide.json)
+
+| Device setup delta at 64+8, decimal GB | CRT cached | Limbs cached | CRT streamed | Limbs streamed |
+|---|---:|---:|---:|---:|
+| Two-byte / Q16.16 | 8.61 | 3.68 | 3.76 | 1.76 |
+| Two-byte / Q16.48 | 13.02 | 4.22 | 2.39 | 2.31 |
+| Original / Q16.48 | 16.32 | 4.72 | 9.05 | 2.81 |
+
+![Ratio of CRT prefill time to byte-limb prefill time on the RTX 5090 for the twelve measured configurations](../publication/prefill-methods.png)
+
+The **2.3–3.5×** memory ratio describes the three **cached 64-token** cases. With streamed two-byte weights and wide state the ratio was only **1.04×**. At the two 256-token CRT wins, CRT used 13.13 vs 4.37 GB and 16.45 vs 4.87 GB. The counter measures the change in free GPU memory across setup.
+
+The narrow-state limb method uses 2 weight bytes × 4 activation bytes. The wide-state version uses 2 × 8. The original weights get a row-specific power-of-two grid plus exact corrections. The final wide recombination works modulo 2¹²⁸, and the GEMM checks the INT32 partial-sum bound. For original MGW matrices the CRT planner uses 13 moduli for 33 matrices, 14 for 116 and 15 for six. The pass count depends on the operand ranges. [CUDA projection code](width.cuh) · [CRT range planner](plan.hpp)
+
+CUPTI measured 8.93 ms of CRT GEMM kernels and 3.91 ms of limb GEMM kernels for the original weights at 64 prompt tokens. At 256 those times were 13.10 and 13.93 ms. The latter case also spent 3.71 ms on CRT reconstruction versus 5.33 ms on limb recombination. Smaller cached planes reduce the weight bytes involved. The stage trace records time and launch counts. Establishing DRAM-bandwidth saturation would require hardware counters. [Trace summaries](../results/wide-method-dispatch.json)
+
+## Original Q16.48 requests
+
+Mixed dispatch uses the chosen batched projection at 16 or more prompt positions and direct integer decode. In the first release the 64+8 request took 112.04 ms all-direct, 89.18 ms compact direct, 100.64 ms pure CRT and 41.02 ms mixed CRT. The new configurations and fresh 64+8 BF16 control are below. [Earlier full-model timings](../results/wide-rerun.json) · [Current paired timings](../results/prefill-methods.json)
+
+| Request | Cached CRT | Cached limbs | Streamed CRT | Streamed limbs | PyTorch BF16 |
+|---|---:|---:|---:|---:|---:|
+| 64+8 | 40.98 ms | **37.24 ms** | 77.45 ms | 40.69 ms | 26.49 ms |
+| 256+8 | **70.32 ms** | 72.62 ms | 107.83 ms | 75.67 ms | 31.48 ms |
 
 ## Resident projection fixture
 
@@ -42,3 +74,9 @@ The original experiment uses the layer-zero 256 × 2,048 key projection and six 
 ## Wide digit decomposition
 
 The separate `wide-digits` executable represents the original wide projection weights with a narrow main plane and a sparse exact correction. It preserves the Q16.48 weight values, whereas the F11/F12 MGWI defines a separately rounded checkpoint. The experiment includes a direct CUDA row kernel and a cuBLASLt INT8 digit implementation. Its cold sweep traverses all 155 matrices once per logical decode step. The FP16 cuBLAS controls measure the same matrix shapes with floating-point arithmetic. The 14-residue dummy GEMMs time only the GEMM work for a fixed pass count. That row cannot stand in for the end-to-end mixed CRT policy. The fresh 155-matrix sweep took 2.19 ms with direct narrow rows, 4.65 ms with INT8 digit GEMM, and 2.21 ms with the fastest tested FP16 layout. All four integer implementations agreed on the projection gate. [Sweep and method](../results/wide-digit-sweep.txt) · [Experiment source](../experiments/wide-digits/narrow_gemv.cu) · [Reproduction](../docs/REPRODUCE.md)
+
+## Wide CPU integration
+
+`build/wide-cpu` provides `cpu-digits` for batched prefill and `cpu-digits-serial` for token-major prefill. Both use the same wide weights, row-grid packing, VNNI digit dot products, exact tail correction, normalization, rotary embedding and causal KV state. The portable build uses a scalar dot fallback. The two modes compute only the final prompt vocabulary head, which isolates the effect of batching.
+
+On the Ryzen 7 7700 with eight pinned threads, batching reduced 64-token prefill from 2,783 to 809 ms and 256-token prefill from 11,510 to 3,585 ms. With 64+32, direct wide decode took 47.08 ms/step against 53.66 ms/step for PyTorch BF16. The whole request took 2.315 vs 1.815 s. With 256+8 the whole request took 3.983 vs 0.763 s. [Raw pairs](../results/wide-cpu-methods.json) · [Full report](../REPORT.md)

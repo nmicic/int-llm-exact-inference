@@ -14,11 +14,13 @@ A two-byte fixed-point checkpoint ran a 64-token prompt plus 32 decode steps in 
 
 Each cell is the median of ten whole requests over two opposing run orders. “64+32” means 64 prompt tokens and 32 KV-cached decode steps after the prefill prediction. Checkpoint loading, graph capture and warmups precede measurement. The GPU's setup memory delta for 64+32 was 3.71 GB cached, 1.79 GB streamed and 2.54 GB for PyTorch BF16. These numbers include resident allocations beyond the weights. [GPU samples](results/narrow-gpu.json) · [CPU samples](results/narrow-cpu.json)
 
-## Where CRT helps
+## Byte limbs and CRT
 
-For the two-byte checkpoint, the fastest tested GPU prefill splits each weight into two signed bytes and each activation into four. One stacked INT8 Tensor Core GEMM computes eight partial products. Exact integer recombination recovers the dot product. Decode uses direct CUDA integer kernels. The CPU path uses packed rows and AVX-512 VNNI. None of these fast paths requires CRT.
+On the RTX 5090, **byte limbs gave the shorter prefill in 10 of 12 comparisons**. We varied the activation and weight formats, prompt length (64 or 256 tokens), and whether weight planes were cached or generated on demand. All integer configurations matched a fresh CPU oracle for their format. The two CRT wins were **256-token prefills with Q16.48 state and cached planes**. CRT saved 8–9% prefill time there and used about 3.0–3.4× as much device memory after setup. [All twelve comparisons](inference/WIDTH.md) · [Paired samples](results/prefill-methods.json)
 
-For the original eight-byte Q16.48 checkpoint, CRT prefill with direct decode reduced a 64+8 GPU request from **112.0 ms to 41.0 ms**, with the same wide reference logits. A separate lossless digit experiment can also run wide projections on INT8 Tensor Cores. Its projection-only timings and the complete request study are reported separately. [CRT, byte limbs and losing variants](inference/WIDTH.md)
+With the original eight-byte Q16.48 weights and 64 prompt tokens, cached byte limbs took **7.96 ms** in prefill versus **11.72 ms** for cached CRT. For the entire 64+8 request the times were **37.24 ms for integer limbs**, **40.98 ms for integer CRT** and **26.49 ms for PyTorch BF16**. Decoding the two-byte checkpoint in the headline uses direct integer kernels on both devices.
+
+The original Q16.48 weights also admit a lossless row representation. On the Ryzen its integrated VNNI runner took **47.08 ms per decode step**, ahead of PyTorch BF16 at 53.66 ms. Batched prefill cut 64-token processing from 2.783 s to 0.809 s. The complete wide 64+32 request still took **2.315 s** against **1.815 s** for BF16. A separate GPU projection sweep timed all 155 linear maps at **2.19 ms** for the exact row kernel and **2.21 ms** for the tested FP16 cuBLAS kernel. End-to-end timings include additional transformer work and token feedback. [Wide CPU and GPU results](REPORT.md)
 
 ## Run it
 

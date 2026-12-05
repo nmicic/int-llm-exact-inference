@@ -108,3 +108,49 @@ CUDA_INJECTION64_PATH="$TRACER" python inference/float_bench.py models/bf16 infe
   --steps 32 --reps 1 --warmups 0 --reuse-io > work/bf16.trace 2>&1
 python validation/dispatch.py work/integer.trace work/bf16.trace > work/dispatch.json
 ```
+
+## Compare CRT and byte limbs at both widths
+
+Build `build/infer-cpu`, `build/width-oracle`, `build/width-gpu`, `build/infer-gpu` and `build/fast-edges` as above. Regenerate the gold for each combination of checkpoint and state. For the F11/F12 checkpoint the `upstream` backend of the MGWI loader preserves Q16.48 state. `q16-ref` selects the separately defined Q16.16 reference.
+
+```sh
+mkdir -p work/gold
+for size in 64 256; do
+    prompt=inference/prompts/map.ids
+    if [ "$size" = 256 ]; then prompt=inference/width_prompts/map256.ids; fi
+    build/infer-cpu models/tinyllama.mgw upstream "$prompt" 8 1 0 "work/gold/wide-$size.bin"
+    build/width-oracle models/tinyllama.mgwi upstream "$prompt" 8 1 0 "work/gold/int16-$size.bin"
+    build/width-oracle models/tinyllama.mgwi q16-ref "$prompt" 8 1 0 "work/gold/q16-$size.bin"
+done
+build/infer-cpu models/tinyllama.mgw upstream inference/prompts/map.ids 32 1 0 work/gold/wide-64-32.bin
+build/fast-edges
+python evaluation/prefill_methods.py models/tinyllama.mgw models/tinyllama.mgwi work/gold work/methods.json --bf16 models/bf16
+python evaluation/check_methods.py --gpu-only --gpu work/methods.json
+```
+
+All GPU timing configurations check the full CPU vectors. The byte-limb/full-MGW path uses 64-bit activations and exact sparse corrections. The GPU runner checks the INT32 plane-product bounds. To repeat the optional stage trace, collect a single profiled `mixed` request for each 64- and 256-token prompt with the wide weights, `INFER_GRAPH=1`, eight decode steps, one repetition and zero warmups. For limbs, set `INFER_FAST=limbs`. For CRT leave it unset. Name these four CUPTI files `{limbs,crt}-{64,256}.trace` and run `python validation/wide_trace.py work work/trace.json`.
+
+## Original wide weights on the CPU
+
+On the target Linux host, build with its native ISA and OpenMP. Use eight physical cores and the thread settings in the CPU instructions above for the reported Ryzen configuration.
+
+```sh
+make -j4 build/wide-cpu build/infer-cpu
+taskset -c 0-7 python evaluation/wide_cpu.py models/tinyllama.mgw models/bf16 work/gold work/wide-cpu.json
+taskset -c 0-7 python validation/wide_cpu_prefixes.py models/tinyllama.mgw work/wide-prefixes.json
+python evaluation/check_methods.py --gpu work/methods.json --cpu work/wide-cpu.json
+python tools/generate.py models/tinyllama.mgw models/bf16/tokenizer.json 'The capital of France is' --engine wide-cpu
+```
+
+`cpu-digits` runs batched prefill and direct decode. `cpu-digits-serial` traverses the same prompt one token at a time through the same arithmetic. `build/wide-cpu` also accepts `upstream` for the wide serial forward. On Apple silicon a portable build can use `make build/wide-cpu OMP_FLAGS=`. The GPU generation options for the original MGW are `wide-cuda` and `wide-cuda-stream`.
+
+To repeat the earlier four-prompt decode-only comparison, build the separate threaded prototype and run both modes on the original MGW. The expected 80 token IDs are the four reference arrays in the pinned upstream FP16 benchmark. Each run should report 80/80. For a numerical trace, repeat each mode with a distinct `NW_HASH_TRACE` file and compare the files. Tracing was disabled for the timed runs. [Recorded medians and trace hashes](../results/wide-cpu-prototype.json) · [Upstream reference arrays](https://github.com/nmicic/int-llm/blob/0b4b6d04eb3e9e969d125804a154309eed3be9de/gpu/bench_full_fp16.cu)
+
+```sh
+make build/wide-cpu-prototype
+for mode in oracle vnni vnni oracle oracle vnni; do
+    NW_MODE="$mode" NW_THREADS=8 OMP_PROC_BIND=close OMP_PLACES=cores \
+        build/wide-cpu-prototype models/tinyllama.mgw --native \
+        --ref-dir experiments/wide-digits --benchmark --profile
+done
+```

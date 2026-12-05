@@ -1,0 +1,43 @@
+GPU: NVIDIA GeForce RTX 5090 (170 SMs, compute 12.0)
+uploaded 155 matrices, 1034420224 weights: int64 8.28 GB, narrow 2.18 GB (plus an int16 and two FP16 copies)
+  shape  2048 x 2048  launch shapes: int64 split-K 64 chunks x block 128, narrow split-K 64 chunks x block 128, narrow rows 64 threads per row
+      row kernel, us per pass over this shape's matrices at 64/128/256/512 threads per row: 452 / 542 / 541 / 632
+  shape   256 x 2048  launch shapes: int64 split-K 128 chunks x block 64, narrow split-K 64 chunks x block 64, narrow rows 512 threads per row
+      row kernel, us per pass over this shape's matrices at 64/128/256/512 threads per row: 272 / 270 / 182 / 182
+  shape  5632 x 2048  launch shapes: int64 split-K 64 chunks x block 128, narrow split-K 32 chunks x block 128, narrow rows 128 threads per row
+      row kernel, us per pass over this shape's matrices at 64/128/256/512 threads per row: 935 / 901 / 1070 / 1421
+  shape  2048 x 5632  launch shapes: int64 split-K 250 chunks x block 32, narrow split-K 64 chunks x block 64, narrow rows 64 threads per row
+      row kernel, us per pass over this shape's matrices at 64/128/256/512 threads per row: 497 / 587 / 542 / 587
+  shape 32000 x 2048  launch shapes: int64 split-K 128 chunks x block 64, narrow split-K 8 chunks x block 64, narrow rows 64 threads per row
+      row kernel, us per pass over this shape's matrices at 64/128/256/512 threads per row: 94 / 97 / 113 / 162
+  row kernel with ONE block size for every shape, sum of the per-shape passes: 64 -> 2.251 ms, 128 -> 2.396 ms, 256 -> 2.448 ms, 512 -> 2.984 ms
+exactness: 155 matrices x 2 inputs (typical, adversarial) x {int64 split-K, narrow split-K, narrow rows, INT8 GEMM} vs serial exact128: bit-identical (3409920 outputs compared); serial exact128 vs host oracle in 40 cases: bit-identical
+
+one token = one pass over all 155 GEMVs, on-device, 5 passes each (best pass):
+  kernel                                           B/weight   ms/token      tok/s  GB/s read
+  exact int64, serial K (repo's exact128 shape)        8.00     58.205         17        142
+COLD:int64_serial_ms=58.2052
+  exact int64, split-K                                 8.00      5.721        175       1446
+COLD:int64_splitk_ms=5.7210
+  exact narrow, split-K (CUDA cores, 2 launches)       2.11      3.890        257        561
+COLD:narrow_splitk_ms=3.8903
+  exact narrow, row kernel (CUDA cores, 1 launch)      2.11      2.187        457        998
+COLD:narrow_rows_ms=2.1867
+  exact narrow, INT8 GEMM (cuBLASLt, 3 launches)       2.11      4.651        215        469
+COLD:narrow_int8gemm_ms=4.6511
+  FP16 cublasHgemm, repo's call (float)                2.00      2.213        452        935
+COLD:fp16_repo_call_ms=2.2132
+  FP16 cublasHgemm, W as [K][N] (float)                2.00      3.349        299        618
+COLD:fp16_kn_ms=3.3487
+  14 residue GEMMs (CRT lower bound, dummy data)      14.00     18.886         53        767
+COLD:crt14_gemms_only_ms=18.8856
+COLD:crt14_vs_int8gemm=4.06
+COLD:int8gemm_vs_int64_serial=12.51
+COLD:int8gemm_vs_int64_splitk=1.23
+COLD:best_narrow_exact_ms=2.1867
+COLD:best_fp16_ms=2.2132
+COLD:best_narrow_exact_vs_best_fp16=0.99
+COLD:best_narrow_exact_vs_int64_splitk=2.62
+COLD:int64_splitk_vs_best_fp16=2.58
+
+narrow_gemv --sweep: PASS (all exact kernels bit-identical on every matrix)

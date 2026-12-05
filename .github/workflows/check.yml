@@ -9,6 +9,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - run: make -j2 build/width-oracle build/width-fast check-packed check-fold build/device_math.cuh
+      - run: make -j2 build/width-oracle build/width-fast build/wide-cpu check-packed check-fold build/device_math.cuh
       - run: python3 validation/math_headers.py --device-header build/device_math.cuh
       - run: python3 evaluation/verify.py
+      - run: python3 evaluation/check_methods.py

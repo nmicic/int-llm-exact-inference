@@ -1,0 +1,315 @@
+{
+  "rounds": 2,
+  "warmups": 1,
+  "reps": 3,
+  "rows": [
+    {
+      "engine": "cpu-digits",
+      "prompt_tokens": 64,
+      "decode_steps": 32,
+      "round": 1,
+      "prefill_decode_ms": [
+        [
+          806.603951,
+          1511.534544
+        ],
+        [
+          807.505638,
+          1497.833416
+        ],
+        [
+          805.475315,
+          1498.449234
+        ]
+      ],
+      "logits_sha256": "878b1979dd7c744703b6b7636c491029bf222dd5a1331fca5c82f5b9f03e941a",
+      "packing": {
+        "vnni": 1,
+        "threads": 8,
+        "weights": 1034420224,
+        "tail": 9368950,
+        "bytes": 2187961992
+      }
+    },
+    {
+      "engine": "cpu-digits-serial",
+      "prompt_tokens": 64,
+      "decode_steps": 32,
+      "round": 1,
+      "prefill_decode_ms": [
+        [
+          2794.522852,
+          1498.775391
+        ],
+        [
+          2782.453125,
+          1500.160852
+        ],
+        [
+          2779.709959,
+          1500.254898
+        ]
+      ],
+      "logits_sha256": "878b1979dd7c744703b6b7636c491029bf222dd5a1331fca5c82f5b9f03e941a",
+      "packing": {
+        "vnni": 1,
+        "threads": 8,
+        "weights": 1034420224,
+        "tail": 9368950,
+        "bytes": 2187961992
+      }
+    },
+    {
+      "engine": "pytorch-bf16",
+      "prompt_tokens": 64,
+      "decode_steps": 32,
+      "round": 1,
+      "prefill_decode_ms": [
+        [
+          97.763663,
+          1708.655488
+        ],
+        [
+          98.102883,
+          1710.055225
+        ],
+        [
+          97.354604,
+          1713.836284
+        ]
+      ],
+      "logits_sha256": "18beac26cbc7dfdc8fb43715f37f6b7ab44016ee3c9f90c944adcef31eadbd4c"
+    },
+    {
+      "engine": "pytorch-bf16",
+      "prompt_tokens": 64,
+      "decode_steps": 32,
+      "round": 2,
+      "prefill_decode_ms": [
+        [
+          99.24408,
+          1738.249626
+        ],
+        [
+          99.359801,
+          1731.445763
+        ],
+        [
+          98.070472,
+          1720.522605
+        ]
+      ],
+      "logits_sha256": "18beac26cbc7dfdc8fb43715f37f6b7ab44016ee3c9f90c944adcef31eadbd4c"
+    },
+    {
+      "engine": "cpu-digits-serial",
+      "prompt_tokens": 64,
+      "decode_steps": 32,
+      "round": 2,
+      "prefill_decode_ms": [
+        [
+          2784.320879,
+          1504.746103
+        ],
+        [
+          2781.663219,
+          1503.64007
+        ],
+        [
+          2786.127407,
+          1502.571247
+        ]
+      ],
+      "logits_sha256": "878b1979dd7c744703b6b7636c491029bf222dd5a1331fca5c82f5b9f03e941a",
+      "packing": {
+        "vnni": 1,
+        "threads": 8,
+        "weights": 1034420224,
+        "tail": 9368950,
+        "bytes": 2187961992
+      }
+    },
+    {
+      "engine": "cpu-digits",
+      "prompt_tokens": 64,
+      "decode_steps": 32,
+      "round": 2,
+      "prefill_decode_ms": [
+        [
+          979.760088,
+          1551.216049
+        ],
+        [
+          981.056271,
+          1519.961496
+        ],
+        [
+          811.012367,
+          1501.535959
+        ]
+      ],
+      "logits_sha256": "878b1979dd7c744703b6b7636c491029bf222dd5a1331fca5c82f5b9f03e941a",
+      "packing": {
+        "vnni": 1,
+        "threads": 8,
+        "weights": 1034420224,
+        "tail": 9368950,
+        "bytes": 2187961992
+      }
+    },
+    {
+      "engine": "cpu-digits",
+      "prompt_tokens": 256,
+      "decode_steps": 8,
+      "round": 1,
+      "prefill_decode_ms": [
+        [
+          3586.039007,
+          397.3922
+        ],
+        [
+          3584.614288,
+          398.024591
+        ],
+        [
+          3583.908913,
+          398.173159
+        ]
+      ],
+      "logits_sha256": "df6d267d3abc15b2fd525fde2d2ceaa05cad5a06e15ed73093ef31ab589c110a",
+      "packing": {
+        "vnni": 1,
+        "threads": 8,
+        "weights": 1034420224,
+        "tail": 9368950,
+        "bytes": 2187961992
+      }
+    },
+    {
+      "engine": "cpu-digits-serial",
+      "prompt_tokens": 256,
+      "decode_steps": 8,
+      "round": 1,
+      "prefill_decode_ms": [
+        [
+          11472.214796,
+          397.656008
+        ],
+        [
+          11494.671087,
+          397.467916
+        ],
+        [
+          11508.889132,
+          397.653736
+        ]
+      ],
+      "logits_sha256": "df6d267d3abc15b2fd525fde2d2ceaa05cad5a06e15ed73093ef31ab589c110a",
+      "packing": {
+        "vnni": 1,
+        "threads": 8,
+        "weights": 1034420224,
+        "tail": 9368950,
+        "bytes": 2187961992
+      }
+    },
+    {
+      "engine": "pytorch-bf16",
+      "prompt_tokens": 256,
+      "decode_steps": 8,
+      "round": 1,
+      "prefill_decode_ms": [
+        [
+          297.225503,
+          466.755336
+        ],
+        [
+          297.728552,
+          466.524022
+        ],
+        [
+          295.207985,
+          466.632456
+        ]
+      ],
+      "logits_sha256": "3333f51c2bba4b1e3e8ac4cd405196f31cb6b1f6e818a0e8f0030b3e14791e0e"
+    },
+    {
+      "engine": "pytorch-bf16",
+      "prompt_tokens": 256,
+      "decode_steps": 8,
+      "round": 2,
+      "prefill_decode_ms": [
+        [
+          296.994036,
+          465.610985
+        ],
+        [
+          297.145272,
+          465.477852
+        ],
+        [
+          297.612943,
+          467.453392
+        ]
+      ],
+      "logits_sha256": "3333f51c2bba4b1e3e8ac4cd405196f31cb6b1f6e818a0e8f0030b3e14791e0e"
+    },
+    {
+      "engine": "cpu-digits-serial",
+      "prompt_tokens": 256,
+      "decode_steps": 8,
+      "round": 2,
+      "prefill_decode_ms": [
+        [
+          11514.324467,
+          399.022345
+        ],
+        [
+          11511.64168,
+          397.945263
+        ],
+        [
+          11544.944563,
+          398.222969
+        ]
+      ],
+      "logits_sha256": "df6d267d3abc15b2fd525fde2d2ceaa05cad5a06e15ed73093ef31ab589c110a",
+      "packing": {
+        "vnni": 1,
+        "threads": 8,
+        "weights": 1034420224,
+        "tail": 9368950,
+        "bytes": 2187961992
+      }
+    },
+    {
+      "engine": "cpu-digits",
+      "prompt_tokens": 256,
+      "decode_steps": 8,
+      "round": 2,
+      "prefill_decode_ms": [
+        [
+          3581.968449,
+          397.468187
+        ],
+        [
+          3584.740881,
+          398.12163
+        ],
+        [
+          3584.55427,
+          398.447754
+        ]
+      ],
+      "logits_sha256": "df6d267d3abc15b2fd525fde2d2ceaa05cad5a06e15ed73093ef31ab589c110a",
+      "packing": {
+        "vnni": 1,
+        "threads": 8,
+        "weights": 1034420224,
+        "tail": 9368950,
+        "bytes": 2187961992
+      }
+    }
+  ]
+}

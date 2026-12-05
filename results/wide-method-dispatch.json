@@ -1,0 +1,410 @@
+{
+  "crt-64": {
+    "sha256": "a43271bf8337fcd0783839bcbca7e9c447cb56243dbba45649a9d39561d78d20",
+    "prefill": {
+      "kernel_us": {
+        "other": 1351.93,
+        "encode": 226.973,
+        "int8_gemm": 8928.56,
+        "combine": 1076.409,
+        "direct_projection": 96.288
+      },
+      "counts": {
+        "other": 178,
+        "encode": 88,
+        "int8_gemm": 154,
+        "combine": 154,
+        "direct_projection": 1
+      }
+    },
+    "decode": [
+      {
+        "kernel_us": {
+          "other": 1037.339,
+          "direct_projection": 2521.905
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1041.914,
+          "direct_projection": 2517.138
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1044.475,
+          "direct_projection": 2525.073
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1043.003,
+          "direct_projection": 2521.01
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1043.608,
+          "direct_projection": 2529.589
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1049.819,
+          "direct_projection": 2522.45
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1055.739,
+          "direct_projection": 2523.921
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1068.122,
+          "direct_projection": 2517.81
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      }
+    ],
+    "median_decode_projection_ms": 2.5221774999999997
+  },
+  "limbs-64": {
+    "sha256": "879dce84605363e981c820e53ea96f04d9d5c4d8e6a2d8441e70443021d5d4e0",
+    "prefill": {
+      "kernel_us": {
+        "other": 1342.458,
+        "encode": 270.014,
+        "int8_gemm": 3907.696,
+        "combine": 2270.197,
+        "direct_projection": 101.312
+      },
+      "counts": {
+        "other": 178,
+        "encode": 88,
+        "int8_gemm": 154,
+        "combine": 154,
+        "direct_projection": 1
+      }
+    },
+    "decode": [
+      {
+        "kernel_us": {
+          "other": 1045.371,
+          "direct_projection": 2521.013
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1051.098,
+          "direct_projection": 2517.398
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1053.884,
+          "direct_projection": 2520.371
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1051.644,
+          "direct_projection": 2521.107
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1057.594,
+          "direct_projection": 2522.198
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1062.555,
+          "direct_projection": 2512.726
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1064.955,
+          "direct_projection": 2516.373
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 1072.733,
+          "direct_projection": 2518.323
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      }
+    ],
+    "median_decode_projection_ms": 2.519347
+  },
+  "crt-256": {
+    "sha256": "3fb4dca7300117e7f048d4fa49faac7657611fad049b04472e1ddda9cd4a140d",
+    "prefill": {
+      "kernel_us": {
+        "other": 13405.302,
+        "encode": 598.814,
+        "int8_gemm": 13099.195,
+        "combine": 3710.794,
+        "direct_projection": 97.024
+      },
+      "counts": {
+        "other": 178,
+        "encode": 88,
+        "int8_gemm": 154,
+        "combine": 154,
+        "direct_projection": 1
+      }
+    },
+    "decode": [
+      {
+        "kernel_us": {
+          "other": 2179.574,
+          "direct_projection": 2596.079
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2301.971,
+          "direct_projection": 2724.274
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2320.082,
+          "direct_projection": 2722.706
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2317.043,
+          "direct_projection": 2722.545
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2268.917,
+          "direct_projection": 2594.002
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2253.553,
+          "direct_projection": 2545.461
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2262.387,
+          "direct_projection": 2549.074
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2276.817,
+          "direct_projection": 2547.605
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      }
+    ],
+    "median_decode_projection_ms": 2.5950405
+  },
+  "limbs-256": {
+    "sha256": "fa0dcab678f8734df7eec00532a24bd2c0ed5266ab7e678a9f43412422437c7f",
+    "prefill": {
+      "kernel_us": {
+        "other": 13426.768,
+        "encode": 941.983,
+        "int8_gemm": 13931.184,
+        "combine": 5327.495,
+        "direct_projection": 100.896
+      },
+      "counts": {
+        "other": 178,
+        "encode": 88,
+        "int8_gemm": 154,
+        "combine": 154,
+        "direct_projection": 1
+      }
+    },
+    "decode": [
+      {
+        "kernel_us": {
+          "other": 2156.248,
+          "direct_projection": 2543.858
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2230.073,
+          "direct_projection": 2550.578
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2242.236,
+          "direct_projection": 2551.086
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2242.715,
+          "direct_projection": 2548.367
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2240.124,
+          "direct_projection": 2522.0
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2249.781,
+          "direct_projection": 2520.565
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2252.82,
+          "direct_projection": 2517.846
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      },
+      {
+        "kernel_us": {
+          "other": 2266.868,
+          "direct_projection": 2516.822
+        },
+        "counts": {
+          "other": 178,
+          "direct_projection": 155
+        }
+      }
+    ],
+    "median_decode_projection_ms": 2.532929
+  }
+}
