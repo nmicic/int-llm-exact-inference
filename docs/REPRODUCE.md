@@ -18,7 +18,7 @@ python3 validation/math_headers.py --device-header build/device_math.cuh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install numpy
-mkdir -p models work
+mkdir -m 755 -p models work
 python tools/checkpoint.py fetch models/bf16
 python tools/checkpoint.py pack models/bf16 models/tinyllama.mgwi
 make -j4 build/width-fast build/width-oracle check-packed Q16_REF_FLAGS='-march=native -fopenmp'
@@ -27,7 +27,7 @@ build/width-edges
 build/fast-edges
 ```
 
-The fetcher verifies every file against the pinned model revision. The converter reads regular files and refuses to replace an output file. The model directory uses the original `config.json`, `model.safetensors` and `tokenizer.json`. The loader accepts the MGWI file directly. CUDA targets can be skipped on a CPU-only machine. The packed CPU implementation selects its AVX-512 VNNI/VBMI path at compile time. Build on the target CPU with `-march=native`. Other supported compilers can use the scalar arithmetic path. The published CPU timing is for the Ryzen build.
+The fetcher verifies every file against the pinned model revision. The converter reads regular files and refuses to replace an output file. It also refuses a destination directory that other users can write to, which is what `mkdir` creates under a umask of 002. `tools/checkpoint.py` creates a missing `models/` without that access and names the `chmod` to run for an existing directory. The model directory uses the original `config.json`, `model.safetensors` and `tokenizer.json`. The loader accepts the MGWI file directly. CUDA targets can be skipped on a CPU-only machine. The packed CPU implementation selects its AVX-512 VNNI/VBMI path at compile time. Build on the target CPU with `-march=native`. Other supported compilers can use the scalar arithmetic path. The published CPU timing is for the Ryzen build.
 
 ## Run one request
 

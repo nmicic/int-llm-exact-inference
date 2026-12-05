@@ -32,8 +32,22 @@ def verify(path, expected):
         raise ValueError(f"{path.name}: unexpected SHA-256")
 
 
+def make_private(directory):
+    """Create DIRECTORY and its missing parents without group or world write access.
+
+    The converter refuses a destination that other users can write to, which is
+    what a plain mkdir creates under umask 002.
+    """
+    missing = []
+    while not directory.exists():
+        missing.append(directory)
+        directory = directory.parent
+    for path in reversed(missing):
+        path.mkdir(mode=0o755)
+
+
 def fetch(directory):
-    directory.mkdir(parents=True, exist_ok=True)
+    make_private(directory.absolute())
     for name, expected in FILES.items():
         dest = directory / name
         if not dest.exists():
@@ -53,6 +67,11 @@ def fetch(directory):
 
 
 def pack(model, output):
+    folder = output.absolute().parent
+    make_private(folder)
+    if folder.stat().st_mode & 0o022:
+        sys.exit(f"{folder} can be written by its group or by other users, and the converter "
+                 f"refuses such a destination. Run: chmod go-w {folder}")
     subprocess.run([sys.executable, ROOT / "vendor/precision-ladder/tools/safetensors_to_mgwi.py",
         "--default-bits", "11", "--set", "model.layers.*.self_attn.*_proj.weight=12",
         "--set", "model.layers.*.mlp.*_proj.weight=12",
