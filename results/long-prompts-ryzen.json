@@ -1,0 +1,50 @@
+{
+  "seed": 20261205,
+  "rows": [
+    {
+      "prompt_tokens": 257,
+      "decode_steps": 1,
+      "engines": [
+        "cpu"
+      ],
+      "prompt_sha256": "33a1a86ed35967256fdfbc7c519c2512ee65b2ae057685f5fec0cd1a26483970",
+      "logits_sha256": "7db4e7c992f5e982a93291758ababbaede09755204b36feed354ce78df98998c"
+    },
+    {
+      "prompt_tokens": 511,
+      "decode_steps": 1,
+      "engines": [
+        "cpu"
+      ],
+      "prompt_sha256": "063a5a186cdc5023cb4cef3e57776d0898e54084efcefbcc57862cf909a1d409",
+      "logits_sha256": "1aaa03b85b57fdfeab4930b51020cc31399a3c54c3a8b12194152c24fc5d596d"
+    },
+    {
+      "prompt_tokens": 512,
+      "decode_steps": 1,
+      "engines": [
+        "cpu"
+      ],
+      "prompt_sha256": "3f8fee9607c41163bbd1a11a460e8132e30caa3361111a3f633af944bc9197bb",
+      "logits_sha256": "385203c3c2b7c467755d682d4a74213229508e2901e046f1c2096c2846d9c8a3"
+    },
+    {
+      "prompt_tokens": 1000,
+      "decode_steps": 1,
+      "engines": [
+        "cpu"
+      ],
+      "prompt_sha256": "174d8d11d43b41582f250ac2b27c05c163ace0ae20e0c29b62dbc1b22def63e6",
+      "logits_sha256": "f511b8b6d1c94b1f369240fd4a061f876cec9ddbb6b7b8a0fcf9a9cd516fc31f"
+    },
+    {
+      "prompt_tokens": 2047,
+      "decode_steps": 1,
+      "engines": [
+        "cpu"
+      ],
+      "prompt_sha256": "fb624cbace73096e19c4e73f1be68e6d47500ccc0f0642da63ee9216e0261775",
+      "logits_sha256": "ce5afad116bf28505cc0adb488aedfc77c8d13e1b88b75d0092c9f2414581d4e"
+    }
+  ]
+}

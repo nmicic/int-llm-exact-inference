@@ -1,0 +1,126 @@
+{
+  "manifest_sha256": "5edb8ee7c0994fa862088b93d229a9acec33941492e28e3f7b49b8a270fca056",
+  "labels": 768,
+  "rows": [
+    {
+      "configuration": "RTX 5090 host bfloat16:cuda",
+      "nll_per_token": 2.8508984721218176,
+      "correct": 323,
+      "equal_top_choices": [
+        768,
+        756,
+        758,
+        757,
+        756,
+        750,
+        758,
+        756
+      ]
+    },
+    {
+      "configuration": "RTX 5090 host float32:cuda",
+      "nll_per_token": 2.8510664110875097,
+      "correct": 323,
+      "equal_top_choices": [
+        756,
+        768,
+        766,
+        755,
+        768,
+        760,
+        760,
+        768
+      ]
+    },
+    {
+      "configuration": "RTX 5090 host float16:cuda",
+      "nll_per_token": 2.8510835242312282,
+      "correct": 323,
+      "equal_top_choices": [
+        758,
+        766,
+        768,
+        757,
+        766,
+        760,
+        760,
+        766
+      ]
+    },
+    {
+      "configuration": "RTX 5090 host bfloat16:cpu",
+      "nll_per_token": 2.850710338334816,
+      "correct": 325,
+      "equal_top_choices": [
+        757,
+        755,
+        757,
+        768,
+        755,
+        753,
+        759,
+        755
+      ]
+    },
+    {
+      "configuration": "RTX 5090 host float32:cpu",
+      "nll_per_token": 2.8510666651587506,
+      "correct": 323,
+      "equal_top_choices": [
+        756,
+        768,
+        766,
+        755,
+        768,
+        760,
+        760,
+        768
+      ]
+    },
+    {
+      "configuration": "fixed-point",
+      "nll_per_token": 2.852247579291173,
+      "correct": 323,
+      "equal_top_choices": [
+        750,
+        760,
+        760,
+        753,
+        760,
+        768,
+        756,
+        760
+      ]
+    },
+    {
+      "configuration": "Ryzen 7 7700 bfloat16:cpu",
+      "nll_per_token": 2.8516870653928876,
+      "correct": 326,
+      "equal_top_choices": [
+        758,
+        760,
+        760,
+        759,
+        760,
+        756,
+        768,
+        760
+      ]
+    },
+    {
+      "configuration": "Ryzen 7 7700 float32:cpu",
+      "nll_per_token": 2.8510665460632683,
+      "correct": 323,
+      "equal_top_choices": [
+        756,
+        768,
+        766,
+        755,
+        768,
+        760,
+        760,
+        768
+      ]
+    }
+  ]
+}

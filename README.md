@@ -4,7 +4,7 @@ The first validated checkpoint is **TinyLlama-1.1B-Chat-v1.0**. All inference ti
 
 A two-byte fixed-point checkpoint ran a 64-token prompt plus 32 decode steps in **53.89 ms on an RTX 5090** and **933.71 ms on a Ryzen 7 7700**. PyTorch BF16 took 93.30 ms and 1,818.47 ms on the same machines. That is **1.73×** and **1.95×** for these warmed, single-sequence requests. The GPU control uses CUDA graphs and reused pinned I/O. The CPU control uses eight threads and PyTorch SDPA. [Full report](RESULTS.md)
 
-**Exactness** means reproducing the integer model's signed-128 reference logits bit for bit. Across 64 prompts, the optimized CPU and both GPU configurations matched all 28,160,000 reference logits per engine. **Model quality** is a separate comparison. On 768 teacher-forced WikiText-2 test tokens, integer and native BF16 agreed on 750 top choices (97.66%). Sample perplexity was 17.327 for integer and 17.303 for BF16. [Per-window quality scores](results/quality.json) · [Per-engine hashes](results/exactness)
+**Exactness** means reproducing the integer model's signed-128 reference logits bit for bit. Across 64 prompts, the optimized CPU and both GPU configurations matched all 28,160,000 reference logits per engine. **Model quality** is a separate comparison. On 768 teacher-forced WikiText-2 test tokens, integer and native BF16 agreed on 750 top choices (97.66%). Sample perplexity was 17.327 for integer and 17.303 for BF16. Against an FP32 evaluation of the original checkpoint, the integer model differed on 8 top choices and BF16 runs on 8 to 13. [Per-window quality scores](results/quality.json) · [Per-engine hashes](results/exactness)
 
 | Machine and request | Fast integer | PyTorch BF16 | BF16 time / integer time |
 |---|---:|---:|---:|

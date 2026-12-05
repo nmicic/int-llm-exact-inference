@@ -3,7 +3,10 @@
 | Evidence | Contents |
 |---|---|
 | [narrow-gpu.json](narrow-gpu.json), [narrow-cpu.json](narrow-cpu.json) | Release reruns. Each row describes one engine, workload and order. The pair is prefill milliseconds and total decode milliseconds for one request. Pool the ten pairs per engine and shape, sum within each pair, then take the median. |
+| [control-fp32-cpu.json](control-fp32-cpu.json) | One further CPU session with the `fp32` engine of `evaluation/benchmark.py` beside `packed` and `bf16`. Same layout as the release reruns. |
 | [exactness](exactness), [quality.json](quality.json) | One SHA-256 per full logit file and configuration. The quality file includes one score row per held-out window, plus whole-sample and paired window-bootstrap summaries. |
+| [long-prompts-ryzen.json](long-prompts-ryzen.json), [long-prompts-rtx5090.json](long-prompts-rtx5090.json) | Seeded token prompts of 257 to 2,047 positions. One digest per prompt and per complete logit file, after every listed engine matched the signed-128 reference. |
+| [float-agreement.json](float-agreement.json) | For FP32, FP16 and BF16 executions on both machines and for the fixed-point model: mean NLL, correct top choices, and the number of the 768 labels at which each pair chose the same token. The per-label choices stay local, like the case manifest. |
 | [narrow-dispatch.json](narrow-dispatch.json) | Separate CUPTI trace of the final byte-limb and BF16 paths on 64+32, including graph-replay counts, selected kernels and host transfer sizes. |
 | [wide-rerun.json](wide-rerun.json), [wide-short.json](wide-short.json), [wide-bf16.json](wide-bf16.json) | Release wide reruns. Four integer backends in both orders, plus the BF16 graph control for 64+8 and 6+8. |
 | [wide-digit-sweep.txt](wide-digit-sweep.txt) | An independently rebuilt alternative wide projection executable. Includes the 155-matrix numerical gate, both FP16 layouts and fastest sweep times. |

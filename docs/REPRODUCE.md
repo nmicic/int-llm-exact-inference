@@ -44,7 +44,7 @@ Choose one hardware thread per physical core for CPU timing. Substitute the corr
 
 ## PyTorch control and paired timings
 
-Use the PyTorch build for the device being tested, with Transformers 4.55.4. The recorded GPU build was PyTorch 2.8.0+cu128 and the CPU build was 2.8.0+cpu. The control explicitly requests BF16 weights and scaled dot-product attention. The CUDA control uses static KV storage, graph replay, pinned host logit buffers and reused input/output buffers. The CPU control uses eager inference.
+Use the PyTorch build for the device being tested, with Transformers 4.55.4. The recorded GPU build was PyTorch 2.8.0+cu128 and the CPU build was 2.8.0+cpu. The control explicitly requests BF16 weights and scaled dot-product attention. `inference/float_bench.py --dtype float32` times the same control in FP32. The CUDA control uses static KV storage, graph replay, pinned host logit buffers and reused input/output buffers. The CPU control uses eager inference.
 
 ```sh
 python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
@@ -81,6 +81,15 @@ python validation/teacher.py models/tinyllama.mgwi
 ```
 
 `evaluation/verify.py` with no arguments checks the committed evidence offline using the Python standard library. The generator shuffles rows with seed 260937693, picks 32 different eligible paragraphs, and selects one random in-paragraph offset for each. The 8–96 token prefixes have no added BOS. Every position predicts the next original token, including after a disagreement. Thirty-two additional greedy runs cover lengths 1–256, including boundaries around the prefill dispatch threshold. WikiText training overlap for TinyLlama is unknown. [WikiText-2 dataset card](https://huggingface.co/datasets/Salesforce/wikitext)
+
+Two further checks go beyond the pinned manifest. The first compares the optimized engines with the reference on seeded prompts of 257, 511, 512, 1,000 and 2,047 tokens. The second scores the same 32 windows with other floating configurations and counts, for every pair including the fixed-point model, how often the top choice is the same. Name each machine with `--host`, copy the score files to one place and give them all to `table`. A score file holds token IDs of the text and stays in the work directory.
+
+```sh
+taskset -c 0-7 python validation/long_prompts.py models/tinyllama.mgwi work/long-prompts.json --engines cpu cached streamed
+python evaluation/float_agreement.py score models/bf16 work/cases.json work/float-agreement.json --host gpu-host \
+    --configs bfloat16:cuda float32:cuda bfloat16:cpu float32:cpu --logits work/logits
+python evaluation/float_agreement.py table work/float-agreement.json --output work/float-agreement-counts.json
+```
 
 ## Wide checkpoint and projections
 

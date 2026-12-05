@@ -23,6 +23,8 @@ The numbers below come from fresh builds and alternating-order measurements. Lat
 
 The 64+32 speed ratios are 1.731× for cached GPU and 1.948× for CPU. At 256+8 they shrink to 1.259× and 1.054×. BF16 wins the 256-token prefill on both devices. Direct decode accounts for about 93% of the 64+32 cached integer GPU request. The difference between the two cached integer prefill methods contributes about 2.2 ms of that request. Host RAM, checkpoint file size, post-setup GPU allocations and peak GPU memory describe distinct resources.
 
+On the Ryzen, PyTorch runs this model faster in BF16 than in FP32. One further session of the same harness measured 4,418 ms for 64+32 and 1,739 ms for 256+8 in FP32, against 1,801 and 762 ms in BF16 and 933 and 721 ms for the packed integer engine. [FP32 control samples](results/control-fp32-cpu.json)
+
 The earlier optimization sweep reported 53.91 vs 93.37 ms on the GPU and 932.03 vs 1,830.81 ms on the CPU for 64+32. Its 256+8 cached GPU result was 25.02 vs 31.47 ms. Those files include configurations that lost, including the initial CRT path, individual switches, streamed residues, reference CPU, and plain int16 rows. The timing comparisons above are a new run of the same experiment. Saved reports that cite the same measurements count as one source of timings. [Original GPU ablations](results/gpu-fast.json) · [Original CPU controls](results/cpu-fast.json)
 
 ## Method comparison on the RTX 5090
@@ -37,6 +39,8 @@ A full Q16.48 **64+8 request** on the GPU took **37.24 ms with cached byte limbs
 
 The numerical oracle runs token-major C++ and accumulates projection products in signed 128-bit integers. We compared the SHA-256 of every complete logit file from that reference, the packed CPU engine, cached GPU limbs and streamed GPU limbs. The 64 distinct prompts range from 1 to 256 tokens. Thirty-two follow original WikiText continuations for 24 prediction positions each. Thirty-two synthetic sequences exercise greedy decode, unusual token IDs, and lengths on either side of the dispatch threshold. All four implementations agree on all **880 × 32,000 = 28,160,000** signed logits per implementation. After adding Q16.48 limb support, a fresh build replayed all 64 cases with cached and streamed Q16.16 CUDA. Both digest files matched the original release byte for byte. A separate test checks forced-token alignment by recomputing each prefix from scratch. [Per-case digests](results/exactness) · [Verifier](evaluation/verify.py) · [Teacher-forcing check](validation/teacher.py)
 
+The manifest stops at 256 prompt tokens. A further gate runs seeded token prompts of 257, 511, 512, 1,000 and 2,047 positions, each with one decode step. The packed CPU engine, cached GPU limbs, streamed GPU limbs and the int64 CPU path all matched the signed-128 reference on the ten logit vectors. Both machines produced the same reference digests. [Ryzen digests](results/long-prompts-ryzen.json) · [RTX 5090 digests](results/long-prompts-rtx5090.json) · [Gate](validation/long_prompts.py)
+
 For quality we used the same 32 WikiText-2 raw test windows and tokenizer in both models. Native PyTorch BF16 scored the full causal sequences in SDPA. Each fixed-point prediction consumed precisely the same history through its KV cache. Scores use natural logs and the original next-token labels.
 
 | Metric on 768 labels | PyTorch BF16 | Q16.16 integer |
@@ -46,6 +50,16 @@ For quality we used the same 32 WikiText-2 raw test windows and tokenizer in bot
 | Correct next-token top choices | 323 / 768 | 323 / 768 |
 
 The two models chose the same top token **750/768 (97.66%)**. Mean KL(BF16 ∥ integer) was 0.000600 nats/token. The paired change in NLL was +0.00135 nats/token, with a 95% window-resampled bootstrap interval of −0.00205 to +0.00495. The small test suggests close behavior on these windows. It leaves broad language quality and chat behavior open. The comparison includes weight rounding, reduced-state precision and fixed-point operations together. [Per-window scores and method](results/quality.json) · [WikiText dataset](https://huggingface.co/datasets/Salesforce/wikitext)
+
+Floating executions of the checkpoint also differ from each other. We scored the same 768 labels in FP32, FP16 and BF16 on both machines. FP32 chose the same token at every label on the RTX 5090, on its host CPU and on the Ryzen. Against that reference the fixed-point model differed at **8** labels. BF16 differed at 12 on the RTX 5090, at 13 on its host CPU and at 8 on the Ryzen. The 18 differences above compare the fixed-point model with the RTX 5090's BF16 run. In mean NLL the fixed-point model lies 0.0012 nats above FP32, and the three BF16 runs lie within 0.0006 of it. [Pairwise counts for all eight configurations](results/float-agreement.json) · [Method](evaluation/float_agreement.py)
+
+| Top choices equal, of 768 | Fixed-point | FP32 | BF16, RTX 5090 |
+|---|---:|---:|---:|
+| FP32, each of the three devices | 760 | 768 | 756 |
+| BF16, RTX 5090 | 750 | 756 | 768 |
+| BF16, Ryzen 7 7700 | 756 | 760 | 758 |
+| BF16, RTX 5090 host CPU | 753 | 755 | 757 |
+| FP16, RTX 5090 | 760 | 766 | 758 |
 
 ## What executed
 
