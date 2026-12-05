@@ -326,3 +326,156 @@ inline void limb_project(cublasHandle_t handle, const int8_t *weights, const int
                                   CUBLAS_GEMM_DEFAULT));
     limb_combine<<<blocks(rows * batch), 256>>>(dots, row_sum, rows, padded, batch, fraction, out);
 }
+
+// Byte limbs for the Q16.48 state. An activation is sum_{b<8} 256^b * s_b + bias, where s_b are
+// the bytes of x ^ bias read as signed and bias = 0x0080808080808080. A weight is n * 2^g with a
+// 16-bit n on its row's grid g; a weight that is not on the grid is kept whole in a sparse tail.
+// The GEMM is taken with the tokens along its leading dimension, and the tail reads a copy of the
+// activations with the tokens of one column together. A warp then recombines one row for 32
+// tokens: every load is coalesced and the tail loop has the same length in every lane.
+// One stacked GEMM gives the sixteen products D[a][b], and modulo 2^128, like the direct kernel,
+//   w . x = 2^g * (sum_{a,b} 256^(a+b) * D[a][b] + bias * sum_j n_j) + sum_tail w_e * x_e.
+// Every step is a ring operation on 128-bit words, so no range certificate is needed.
+constexpr long long limb_bias = 0x0080808080808080ll;
+
+// n = w / 2^g when w is a multiple of 2^g and n splits into two signed bytes; otherwise false.
+__host__ __device__ inline bool on_grid(int64_t w, unsigned g, int64_t *n) {
+    int64_t quotient = w >> g;
+    *n = quotient;
+    return int64_t(uint64_t(quotient) << g) == w && quotient >= -32768 && quotient <= 32639;
+}
+
+struct WideLimbRows {
+    std::vector<uint8_t> grid;                      // per row
+    std::vector<int64_t> sum;                       // per row: the sum of its n
+    std::vector<uint32_t> tail_offset, tail_column; // rows + 1 offsets; one column per tail weight
+    std::vector<int64_t> tail_value;
+};
+// Each row takes the grid that holds the most of its weights; the others go to the tail.
+inline WideLimbRows wide_limb_rows(const int64_t *w, int rows, int k) {
+    if (uint64_t(k) * 128 * 128 > INT32_MAX)
+        throw std::runtime_error("INT32 limb dot may overflow");
+    WideLimbRows m;
+    m.grid.resize(rows);
+    m.sum.resize(rows);
+    m.tail_offset.resize(size_t(rows) + 1);
+    for (int r = 0; r < rows; ++r) {
+        const int64_t *row = w + size_t(r) * k;
+        int change[66]{}; // a weight is on every grid from its lowest fitting one to its trailing zeros
+        for (int j = 0; j < k; ++j) {
+            int64_t value = row[j], n;
+            if (!value)
+                continue;
+            uint64_t magnitude = value < 0 ? uint64_t(0) - uint64_t(value) : uint64_t(value);
+            int zeros = __builtin_ctzll(magnitude), lowest = std::max(0, 64 - __builtin_clzll(magnitude) - 16);
+            while (lowest <= zeros && !on_grid(value, unsigned(lowest), &n))
+                ++lowest; // the quotient is still too large for two bytes
+            if (lowest <= zeros) {
+                ++change[lowest];
+                --change[zeros + 1];
+            }
+        }
+        int best = 0, held = 0, most = -1;
+        for (int g = 0; g < 64; ++g) {
+            held += change[g];
+            if (held > most) {
+                most = held;
+                best = g;
+            }
+        }
+        m.grid[r] = uint8_t(best);
+        m.tail_offset[r] = uint32_t(m.tail_value.size());
+        int64_t sum = 0;
+        for (int j = 0; j < k; ++j) {
+            int64_t n;
+            if (on_grid(row[j], unsigned(best), &n)) {
+                sum += n;
+            } else {
+                m.tail_column.push_back(uint32_t(j));
+                m.tail_value.push_back(row[j]);
+            }
+        }
+        m.sum[r] = sum;
+    }
+    if (m.tail_value.size() > UINT32_MAX)
+        throw std::runtime_error("too many tail weights");
+    m.tail_offset[rows] = uint32_t(m.tail_value.size());
+    return m;
+}
+
+// The two byte planes of a matrix on its rows' grids; a tail weight contributes zero here.
+template <class Storage>
+__global__ void limb_weights_wide(const Storage *w, const uint8_t *grid, int rows, int k, int8_t *planes) {
+    int i = int(blockIdx.x) * blockDim.x + threadIdx.x;
+    if (i >= rows * k)
+        return;
+    int64_t n;
+    if (!on_grid(wide_weight(w[i]), grid[i / k], &n))
+        n = 0;
+    int low = int8_t(n);
+    planes[i] = int8_t(low);
+    planes[size_t(rows) * k + i] = int8_t((n - low) >> 8);
+}
+// Eight byte planes of x[token * k + column], and transposed[column * padded + token] for the tail
+// (null when the weights have no tail).
+__global__ void limb_inputs_wide(const int64_t *x, int k, int padded, int8_t *planes, int64_t *transposed) {
+    int i = int(blockIdx.x) * blockDim.x + threadIdx.x;
+    const int count = k * padded;
+    if (i >= count)
+        return;
+    if (transposed)
+        transposed[size_t(i % k) * padded + i / k] = x[i];
+    uint64_t v = uint64_t(x[i]) ^ uint64_t(limb_bias);
+#pragma unroll
+    for (int b = 0; b < 8; ++b)
+        planes[size_t(b) * count + i] = int8_t(v >> (8 * b));
+}
+__device__ __forceinline__ Words shift_left(Words a, unsigned bits) { // bits < 64
+    return bits ? Words{a.lo << bits, (a.hi << bits) | (a.lo >> (64 - bits))} : a;
+}
+__device__ __forceinline__ Words product128(long long a, long long b) {
+    return {uint64_t(a) * uint64_t(b), uint64_t(__mul64hi(a, b))};
+}
+// dots is the (8*padded) x (2*rows) GEMM output: column a*rows + r, rows b*padded + t.
+// A warp takes one row and 32 tokens, one token per lane.
+// grid and the tail are null for int16 weights, which are their own plane.
+__global__ void limb_combine_wide(const int32_t *dots, const int64_t *row_sum, const uint8_t *grid,
+                                  const uint32_t *tail_offset, const uint32_t *tail_column, const int64_t *tail_value,
+                                  const int64_t *transposed, int rows, int padded, int batch, unsigned fraction,
+                                  int64_t *out) {
+    const int thread = int(blockIdx.x) * blockDim.x + threadIdx.x, warp = thread / 32, lane = thread % 32;
+    const int groups = (padded + 31) / 32, r = warp / groups, t = warp % groups * 32 + lane;
+    if (r >= rows || t >= batch)
+        return;
+    const int32_t *low = dots + size_t(r) * (8 * padded) + t, *high = dots + size_t(rows + r) * (8 * padded) + t;
+    Words sum = product128(limb_bias, row_sum[r]);
+#pragma unroll
+    for (int b = 0; b < 8; ++b) {
+        long long v = low[b * padded] + high[b * padded] * 256LL;
+        sum = add(sum, shift_left(Words{uint64_t(v), v < 0 ? ~uint64_t(0) : uint64_t(0)}, 8 * b));
+    }
+    if (grid)
+        sum = shift_left(sum, grid[r]);
+    if (tail_value)
+        for (uint32_t e = tail_offset[r], end = tail_offset[r + 1]; e < end; ++e)
+            sum = add(sum, product128(tail_value[e], transposed[size_t(tail_column[e]) * padded + t]));
+    out[size_t(t) * rows + r] = int64_t(shifted_low(sum, fraction));
+}
+struct WideLimbs { // device pointers of one matrix; grid and the tail may be null
+    const int64_t *row_sum;
+    const uint8_t *grid;
+    const uint32_t *tail_offset, *tail_column;
+    const int64_t *tail_value;
+};
+// weights: two planes of rows*k bytes. inputs and transposed: from limb_inputs_wide. out[token * rows + row].
+inline void limb_project_wide(cublasHandle_t handle, const int8_t *weights, const int8_t *inputs, WideLimbs m,
+                              const int64_t *transposed, int rows, int k, int padded, int batch, unsigned fraction,
+                              int32_t *dots, int64_t *out) {
+    const int alpha = 1, beta = 0;
+    ck(cublasGemmStridedBatchedEx(handle, CUBLAS_OP_T, CUBLAS_OP_N, 8 * padded, 2 * rows, k, &alpha, inputs, CUDA_R_8I,
+                                  k, (long long)8 * padded * k, weights, CUDA_R_8I, k, (long long)2 * rows * k, &beta,
+                                  dots, CUDA_R_32I, 8 * padded, (long long)16 * rows * padded, 1, CUBLAS_COMPUTE_32I,
+                                  CUBLAS_GEMM_DEFAULT));
+    limb_combine_wide<<<blocks(rows * ((padded + 31) / 32) * 32), 256>>>(
+        dots, m.row_sum, m.grid, m.tail_offset, m.tail_column, m.tail_value, transposed, rows, padded, batch, fraction, out);
+}

@@ -16,7 +16,11 @@ struct Weight {
     Buffer<uint32_t> words, word_offset; // word rows (width.cuh) and each row's first word
     Buffer<uint8_t> word_count;          // weights per word in each row
     Buffer<int8_t> limb_planes;          // cached low and high byte planes
-    Buffer<int32_t> row_sum;             // each row's weight sum, for the byte-limb projection
+    Buffer<int32_t> row_sum;             // each row's weight sum: byte limbs with a Q16.16 state
+    Buffer<int64_t> wide_sum;            // each row's plane sum: byte limbs with a Q16.48 state
+    Buffer<uint8_t> grid;                // each row's power-of-two grid (Q16.48 weights)
+    Buffer<uint32_t> tail_offset, tail_column; // Q16.48 weights off their row's grid
+    Buffer<int64_t> tail_value;
     Buffer<int8_t> planes;
     Fold fold{};
     Plan plan{};
@@ -50,9 +54,10 @@ struct Runtime {
     std::vector<int32_t> host_logits;
     Buffer<int> ids;
     Buffer<int8_t> input_planes, streamed_weights;
+    Buffer<int64_t> transposed; // activations by column, for the tail of the Q16.48 byte limbs
     Buffer<int32_t> dots;
     std::map<int,int> pass_counts;
-    size_t weight_bytes = 0, global_bytes = 0, stream_bytes = 0;
+    size_t weight_bytes = 0, global_bytes = 0, stream_bytes = 0, tail_weights = 0;
     std::map<int, cudaGraphExec_t> graphs;
 };
 static std::unique_ptr<Runtime> runtime;
@@ -86,7 +91,7 @@ static void prepare(Runtime &r, const T *host, int rows, int k, unsigned fractio
         if (row_l1 > uint64_t(INT64_MAX) / (r.q16_state ? (uint64_t(1) << 31) : UINT32_MAX))
             throw std::runtime_error("row exceeds direct split-accumulator bound");
     } else {
-        if (with_planes) w.plan = full_plan(host, rows, k);
+        if (with_planes && !r.limbs) w.plan = full_plan(host, rows, k);
         if (r.compact) {
             w.compact = allocate<uint16_t>(count);
             pack_compact<<<blocks(count),256>>>(raw->ptr, count, w.compact->ptr, r.invalid_pack->ptr);
@@ -94,10 +99,44 @@ static void prepare(Runtime &r, const T *host, int rows, int k, unsigned fractio
             r.weight_bytes += w.compact->n * sizeof(uint16_t);
         }
     }
-    bool limb_rows = false;
-    if constexpr (sizeof(T) == 2) limb_rows = with_planes && r.limbs;
+    bool limb_rows = with_planes && r.limbs;
+    if constexpr (sizeof(T) == 4) {
+        if (limb_rows) throw std::runtime_error("byte limbs take int16 or Q16.48 weights");
+    }
+    if (limb_rows && !r.q16_state) {
+        if constexpr (sizeof(T) == 8) {
+            WideLimbRows m = wide_limb_rows(host, rows, k);
+            w.grid = upload(m.grid.data(), rows);
+            w.wide_sum = upload(m.sum.data(), rows);
+            w.tail_offset = upload(m.tail_offset.data(), m.tail_offset.size());
+            if (!m.tail_value.empty()) {
+                w.tail_column = upload(m.tail_column.data(), m.tail_column.size());
+                w.tail_value = upload(m.tail_value.data(), m.tail_value.size());
+            }
+            r.tail_weights += m.tail_value.size();
+            r.weight_bytes += size_t(rows) * 9 + m.tail_offset.size() * 4 + m.tail_value.size() * 12;
+        } else if constexpr (sizeof(T) == 2) {
+            std::vector<int32_t> sums = limb_row_sums(host, rows, k);
+            std::vector<int64_t> wide(sums.begin(), sums.end());
+            w.wide_sum = upload(wide.data(), rows);
+            r.weight_bytes += size_t(rows) * 8;
+        }
+        if (r.stream) {
+            r.stream_bytes = std::max(r.stream_bytes, size_t(count) * 2);
+        } else {
+            w.limb_planes = allocate<int8_t>(size_t(count) * 2);
+            if constexpr (sizeof(T) == 8)
+                limb_weights_wide<<<blocks(count),256>>>(raw->ptr, w.grid->ptr, rows, k, w.limb_planes->ptr);
+            else if constexpr (sizeof(T) == 2)
+                limb_weights<<<blocks(count),256>>>(raw->ptr, count, w.limb_planes->ptr);
+            ck(cudaGetLastError());
+            ck(cudaDeviceSynchronize());
+            r.weight_bytes += size_t(count) * 2;
+        }
+        ++r.pass_counts[16]; // sixteen plane products size the shared buffers
+    }
     if constexpr (sizeof(T) == 2) {
-        if (limb_rows) {
+        if (limb_rows && r.q16_state) {
             w.row_sum = upload(limb_row_sums(host, rows, k).data(), rows);
             r.weight_bytes += size_t(rows) * 4;
             if (r.stream) {
@@ -197,11 +236,12 @@ void gpu_init(Shape s, const std::string &backend, int batch) {
     if (env && !r.q16_state && !r.q16_weights) throw std::runtime_error("unknown INFER_PRECISION");
     bool packed = model_embedding_fraction() >= 0;
     if (const char *fast = std::getenv("INFER_FAST")) {
-        if (precision != "mgwi-q16") throw std::runtime_error("INFER_FAST needs INFER_PRECISION=mgwi-q16");
         std::stringstream options(fast);
         for (std::string option; std::getline(options, option, ',');) {
-            if (option == "words") r.words = true;
-            else if (option == "limbs") r.limbs = true;
+            if (option == "limbs") r.limbs = true;
+            else if (precision != "mgwi-q16")
+                throw std::runtime_error("without INFER_PRECISION=mgwi-q16, INFER_FAST takes only limbs");
+            else if (option == "words") r.words = true;
             else if (option == "cache") r.direct_cache = true;
             else if (option == "tables") {
                 r.silu_table = allocate<int32_t>(2 * size_t(table_limit) + 1);
@@ -227,7 +267,8 @@ void gpu_init(Shape s, const std::string &backend, int batch) {
     r.stream = backend == "stream-crt" || backend == "stream-mixed";
     r.mixed = backend == "mixed" || backend == "stream-mixed";
     r.crt = backend == "crt" || backend == "stream-crt" || (r.mixed && batch >= 16);
-    r.compact = backend == "compact" || (r.mixed && !r.stream && !packed && !r.q16_weights);
+    // Streamed byte limbs are built from the compact codes, so the wide source need not stay.
+    r.compact = backend == "compact" || (r.mixed && (!r.stream || r.limbs) && !packed && !r.q16_weights);
     if (r.compact) {
         r.invalid_pack = allocate<int>(1);
         r.invalid_pack->poison(0);
@@ -273,6 +314,7 @@ void gpu_init(Shape s, const std::string &backend, int batch) {
         int passes = r.pass_counts.rbegin()->first;
         r.input_planes = allocate<int8_t>(size_t(passes) * padded * s.intermediate);
         r.dots = allocate<int32_t>(size_t(passes) * std::max(padded * s.intermediate, 8 * s.vocab));
+        if (r.limbs && !r.q16_state) r.transposed = allocate<int64_t>(size_t(padded) * s.intermediate);
     }
     ck(cudaDeviceSynchronize());
     if (const char *graph = std::getenv("INFER_GRAPH")) {
@@ -301,6 +343,7 @@ void gpu_init(Shape s, const std::string &backend, int batch) {
     ck(cudaMemGetInfo(&free_after, &total));
     std::printf("device_setup_delta_bytes %lld\n", (long long)free_before - (long long)free_after);
     for (auto item : r.pass_counts) std::printf("passes %d matrices %d\n", item.first, item.second);
+    if (r.limbs && !r.q16_state) std::printf("limb_tail_weights %zu\n", r.tail_weights);
 }
 
 template<class Storage>
@@ -330,6 +373,12 @@ static bool encode_group(Runtime &r, int first, int count, const T *x, int batch
             limb_inputs<<<blocks(nx),256>>>(x, nx, r.input_planes->ptr);
             return true;
         }
+    } else {
+        if (largest->wide_sum) { // eight activation planes
+            int padded = pad(batch);
+            limb_inputs_wide<<<blocks(padded*largest->k),256>>>(x, largest->k, padded, r.input_planes->ptr, r.transposed->ptr);
+            return true;
+        }
     }
     for (int j = 1; j < count; ++j) {
         const Weight &w = r.weights[first+j];
@@ -343,7 +392,27 @@ static bool encode_group(Runtime &r, int first, int count, const T *x, int batch
 template<class T> static void project(Runtime &r, int id, const T *x, int batch, T *output, bool encoded = false) {
     const Weight &w = r.weights[id];
     int rows = w.rows, k = w.k, count = rows * batch;
-    if (use_residues(r, w, batch) && w.row_sum) {
+    if (use_residues(r, w, batch) && w.wide_sum) {
+        if constexpr (sizeof(T) == 8) {
+            int padded = pad(batch), nx = k * padded;
+            const int8_t *planes = w.limb_planes ? w.limb_planes->ptr : r.streamed_weights->ptr;
+            if (!w.limb_planes) {
+                int8_t *stream = r.streamed_weights->ptr;
+                if (w.compact)
+                    limb_weights_wide<<<blocks(rows*k),256>>>(w.compact->ptr, w.grid->ptr, rows, k, stream);
+                else w.source.visit([&](auto *raw) {
+                    if constexpr (sizeof(*raw) == 8)
+                        limb_weights_wide<<<blocks(rows*k),256>>>(raw, w.grid->ptr, rows, k, stream);
+                    else if constexpr (sizeof(*raw) == 2) limb_weights<<<blocks(rows*k),256>>>(raw, rows*k, stream);
+                });
+            }
+            if (!encoded) limb_inputs_wide<<<blocks(nx),256>>>(x, k, padded, r.input_planes->ptr, r.transposed->ptr);
+            WideLimbs m{w.wide_sum->ptr, w.grid ? w.grid->ptr : nullptr, w.tail_offset ? w.tail_offset->ptr : nullptr,
+                        w.tail_column ? w.tail_column->ptr : nullptr, w.tail_value ? w.tail_value->ptr : nullptr};
+            limb_project_wide(r.handle, planes, r.input_planes->ptr, m, r.transposed->ptr, rows, k, padded, batch,
+                              w.fraction, r.dots->ptr, output);
+        }
+    } else if (use_residues(r, w, batch) && w.row_sum) {
         if constexpr (sizeof(T) == 4) {
             int padded = pad(batch), nx = k * padded;
             const int8_t *planes = w.limb_planes ? w.limb_planes->ptr : r.streamed_weights->ptr;
