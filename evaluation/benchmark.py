@@ -18,17 +18,18 @@ CASES = {
     "6+8": ("inference/prompts/france.ids", 8, "dddcc43a87ae2f07d1d90f408fcad7a19ad4c1e48e932f85022cc0cef682f5f4"),
 }
 FLAGS = "words,norm,attend,tables,cache"
-MODES = {"cpu": ["packed", "plain", "reference", "bf16"],
-         "cuda": ["cached", "streamed", "crt", "stream-crt", "original", "direct", "bf16"]}
+FLOAT = {"bf16": "bfloat16", "fp32": "float32"}  # PyTorch controls; fp32 checks the choice of bf16
+MODES = {"cpu": ["packed", "plain", "reference", "bf16", "fp32"],
+         "cuda": ["cached", "streamed", "crt", "stream-crt", "original", "direct", "bf16", "fp32"]}
 
 
 def measure(args, case, engine, dump):
     prompt, steps, gold = CASES[case]
     env = {k: v for k, v in os.environ.items() if not k.startswith(("INFER_", "Q16_FAST_"))}
-    if engine == "bf16":
+    if engine in FLOAT:
         cmd = [sys.executable, ROOT / "inference/float_bench.py", args.model, ROOT / prompt, "--device",
-               args.device, "--steps", str(steps), "--reps", str(args.reps), "--warmups", str(args.warmups),
-               "--logits", dump]
+               args.device, "--dtype", FLOAT[engine], "--steps", str(steps), "--reps", str(args.reps),
+               "--warmups", str(args.warmups), "--logits", dump]
         if args.device == "cuda":
             cmd.append("--reuse-io")
     else:
@@ -47,10 +48,10 @@ def measure(args, case, engine, dump):
     log = subprocess.check_output(cmd, text=True, env=env)
     pairs = [[float(x), float(y)] for x, y in re.findall(
         rf"^sample \d+ prefill_ms ([\d.]+) decode_ms ([\d.]+) steps {steps}$", log, re.M)]
-    if len(pairs) != args.reps or dump.stat().st_size != (steps + 1) * 32000 * (4 if engine == "bf16" else 8):
+    if len(pairs) != args.reps or dump.stat().st_size != (steps + 1) * 32000 * (4 if engine in FLOAT else 8):
         raise ValueError(f"{engine}: incomplete measurements")
     digest = hashlib.sha256(dump.read_bytes()).hexdigest()
-    if engine != "bf16" and digest != gold:
+    if engine not in FLOAT and digest != gold:
         raise ValueError(f"{engine}: integer logit mismatch")
     memory = re.search(r"^device_setup_delta_bytes (\d+)", log, re.M)
     return dict(case=case, engine=engine, prefill_decode_ms=pairs, logits_sha256=digest,

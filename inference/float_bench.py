@@ -83,6 +83,8 @@ def main():
     parser.add_argument("--reps", type=int, default=5)
     parser.add_argument("--warmups", type=int, default=1)
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cuda")
+    parser.add_argument("--dtype", choices=["bfloat16", "float16", "float32"], default="bfloat16",
+                        help="arithmetic for the control; the checkpoint stores BF16 values")
     parser.add_argument("--graph", action="store_true")
     parser.add_argument("--position-graphs", action="store_true",
                         help="capture each decode position and reuse pinned host I/O")
@@ -98,7 +100,7 @@ def main():
     free_before = torch.cuda.mem_get_info()[0] if args.device == "cuda" else 0
     start = time.perf_counter()
     model = transformers.LlamaForCausalLM.from_pretrained(
-        args.model, torch_dtype=torch.bfloat16, attn_implementation="sdpa",
+        args.model, torch_dtype=getattr(torch, args.dtype), attn_implementation="sdpa",
         local_files_only=True).to(args.device).eval()
     tokens = torch.tensor([prompt], device=args.device)
     if args.device == "cuda":
