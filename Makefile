@@ -136,3 +136,9 @@ build/wide-digits: experiments/wide-digits/narrow_gemv.cu experiments/wide-digit
 
 build/export-wide: $(INT_LLM)/llama_int.c $(INT_LLM)/fp_math.h $(INT_LLM)/safetensors.h $(INT_LLM)/tokenizer.h | build
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(ORACLE_FLAGS) $(NATIVE_FLAGS) -I"$(INT_LLM)" $< -o $@
+
+build/host-digits.o: inference/model.c inference/model.h inference/wide_cpu.inc experiments/wide-digits/narrow.h $(INT_LLM)/llama_int.c $(INT_LLM)/fp_math.h $(INT_LLM)/safetensors.h $(INT_LLM)/tokenizer.h | build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(ORACLE_FLAGS) $(NATIVE_FLAGS) $(OMP_FLAGS) -DINFERENCE_WIDE_DIGITS -I"$(INT_LLM)" -Iexperiments/wide-digits -c $< -o $@
+
+build/wide-cpu: inference/bench.cpp inference/model.h build/host-digits.o
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++17 -O3 $(OMP_FLAGS) -DINFERENCE_WIDE_DIGITS $< build/host-digits.o -o $@

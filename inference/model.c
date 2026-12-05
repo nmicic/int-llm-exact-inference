@@ -111,7 +111,13 @@ void model_reference(const int *ids, int count, int start, int64_t *last) {
         free(logits);
     }
 }
+#ifdef INFERENCE_WIDE_DIGITS
+#include "wide_cpu.inc"
+#endif
 void model_close(void) {
+#ifdef INFERENCE_WIDE_DIGITS
+    wide_digits_close();
+#endif
     kv_cache_free(&model.kv);
     rope_free(&model.rope);
     free(model.scratch_buf);

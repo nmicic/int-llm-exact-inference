@@ -10,6 +10,10 @@
 #include <string>
 #include <vector>
 
+#ifdef INFERENCE_WIDE_DIGITS
+extern "C" void wide_digits_init(Shape, int, int);
+extern "C" void wide_digits_forward(const int *, int, int, int64_t *);
+#endif
 #ifdef INFERENCE_Q16_REFERENCE
 void q16_reference_init(Shape);
 void q16_reference(const int *, int, int, int64_t *);
@@ -41,9 +45,13 @@ static int number(const char *s, int max) {
 int main(int argc, char **argv) {
     try {
         if (argc != 7 && argc != 8) throw std::runtime_error(
-            "usage: infer MGW_OR_MODEL_DIR upstream|q16-ref|q16-fast|cpu-wide|cpu-crt|direct|compact|crt|stream-crt|stream-mixed|mixed PROMPT.ids DECODE_STEPS REPS WARMUPS [LOGITS.bin]");
+            "usage: infer MGW_OR_MODEL_DIR upstream|cpu-digits|cpu-digits-serial|q16-ref|q16-fast|cpu-wide|cpu-crt|direct|compact|crt|stream-crt|stream-mixed|mixed PROMPT.ids DECODE_STEPS REPS WARMUPS [LOGITS.bin]");
         std::string backend = argv[2];
         bool cpu = backend == "upstream";
+#ifdef INFERENCE_WIDE_DIGITS
+        bool digits = backend == "cpu-digits" || backend == "cpu-digits-serial";
+        cpu = cpu || digits;
+#endif
 #ifdef INFERENCE_Q16_REFERENCE
         bool q16 = backend == "q16-ref";
         cpu = cpu || q16;
@@ -97,8 +105,14 @@ int main(int argc, char **argv) {
 #ifdef INFERENCE_Q16_FAST
         if (fast) q16_fast_init(shape);
 #endif
+#ifdef INFERENCE_WIDE_DIGITS
+        if (digits) wide_digits_init(shape, batch, backend == "cpu-digits-serial");
+#endif
         std::printf("setup_ms %.3f\n", now() - start);
         auto forward = model_reference;
+#ifdef INFERENCE_WIDE_DIGITS
+        if (digits) forward = wide_digits_forward;
+#endif
 #ifdef INFERENCE_Q16_REFERENCE
         if (q16) forward = q16_reference;
 #endif

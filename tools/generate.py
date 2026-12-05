@@ -1,4 +1,4 @@
-"""Generate a greedy continuation of raw text with the two-byte integer checkpoint."""
+"""Generate a greedy continuation of raw text with the two-byte MGWI or original Q16.48 MGW checkpoint."""
 import argparse
 import os
 from pathlib import Path
@@ -13,7 +13,8 @@ def main():
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("tokenizer", type=Path)
     parser.add_argument("prompt")
-    parser.add_argument("--engine", choices=["cpu", "cuda", "cuda-stream"], default="cpu")
+    parser.add_argument("--engine", choices=["cpu", "cuda", "cuda-stream", "wide-cpu", "wide-cuda", "wide-cuda-stream"],
+                        default="cpu", help="wide-* engines expect a Q16.48 MGW")
     parser.add_argument("--decode-steps", type=int, default=16,
                         help="additional KV-cached steps after the first prediction")
     args = parser.parse_args()
@@ -25,10 +26,17 @@ def main():
     env = {k: v for k, v in os.environ.items() if not k.startswith(("INFER_", "Q16_FAST_"))}
     if args.engine == "cpu":
         binary, mode = "width-fast", "q16-fast"
+    elif args.engine == "wide-cpu":
+        binary, mode = "wide-cpu", "cpu-digits"
     else:
-        binary, mode = "width-gpu", "mixed" if args.engine == "cuda" else "stream-mixed"
-        env.update(INFER_PRECISION="mgwi-q16", INFER_GRAPH="1",
-                   INFER_FAST="words,norm,attend,tables,cache,limbs")
+        mode = "stream-mixed" if args.engine.endswith("-stream") else "mixed"
+        env["INFER_GRAPH"] = "1"
+        if args.engine.startswith("wide-"):
+            binary = "infer-gpu"
+            env["INFER_FAST"] = "limbs"
+        else:
+            binary = "width-gpu"
+            env.update(INFER_PRECISION="mgwi-q16", INFER_FAST="words,norm,attend,tables,cache,limbs")
     with tempfile.TemporaryDirectory() as work:
         prompt = Path(work) / "prompt.ids"
         prompt.write_text(" ".join(map(str, ids)))
