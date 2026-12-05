@@ -41,3 +41,11 @@ OMP_NUM_THREADS=8 python tools/generate.py models/tinyllama.mgwi models/bf16/tok
 For the RTX 5090, build `make build/width-gpu CUDA_ARCH=sm_120` and add `--engine cuda` or `--engine cuda-stream` to the generation command. To verify the stored exactness and quality evidence offline, run `python3 evaluation/verify.py`. [Build, timing and evaluation commands](docs/REPRODUCE.md) · [Fast kernels](inference/FAST.md)
 
 The model is derived from TinyLlama-1.1B-Chat-v1.0. The evidence covers one model, one CPU, one GPU and the listed request shapes. The repository includes the custom runtime, conversion tools, publication materials and Apache-2.0 code. [Source revisions and artifact hashes](PROVENANCE.md) · [Base model](https://huggingface.co/TinyLlama/TinyLlama-1.1B-Chat-v1.0) · [License](LICENSE)
+
+## Related int-llm repositories
+
+This repository, `int-llm-exact-inference`, builds on three others.
+
+- [`int-llm`](https://github.com/nmicic/int-llm) is the Q16.48 integer engine in C. Its serial forward is the reference for the original wide weights.
+- [`int-llm-precision-ladder`](https://github.com/nmicic/int-llm-precision-ladder) introduced the two-byte F11/F12 weights. Its loader and converter are vendored here.
+- [`int-llm-q16-16`](https://github.com/nmicic/int-llm-q16-16) trains with Q16.16 state and shares the arithmetic header.
