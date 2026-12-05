@@ -18,6 +18,8 @@ Each cell is the median of ten whole requests over two opposing run orders. “6
 
 ## Byte limbs and CRT
 
+In my Cunningham chain search, I used the Chinese remainder theorem (CRT) to combine allowed residues modulo small primes and find candidate chain starts. I later adapted that incremental merge to reconstruct signed dot products from their residues in the TinyLlama projection experiment. [Cunningham chain search](https://github.com/nmicic/cunningham-chain-search) · [Sieve implementation](https://github.com/nmicic/cunningham-chain-search/blob/79c08694050cf3e2c2ad9e649cf369f3fa1cb18c/src/cpu/cc_gmp_v34_bit-vector_10.c#L916) · [Projection implementation](src/spike.hpp#L46)
+
 On the RTX 5090, **byte limbs gave the shorter prefill in 10 of 12 comparisons**. We varied the activation and weight formats, prompt length (64 or 256 tokens), and whether weight planes were cached or generated on demand. All integer configurations matched a fresh CPU oracle for their format. The two CRT wins were **256-token prefills with Q16.48 state and cached planes**. CRT saved 8–9% prefill time there and used about 3.0–3.4× as much device memory after setup. [All twelve comparisons](inference/WIDTH.md) · [Paired samples](results/prefill-methods.json)
 
 With the original eight-byte Q16.48 weights and 64 prompt tokens, cached byte limbs took **7.96 ms** in prefill versus **11.72 ms** for cached CRT. For the entire 64+8 request the times were **37.24 ms for integer limbs**, **40.98 ms for integer CRT** and **26.49 ms for PyTorch BF16**. Decoding the two-byte checkpoint in the headline uses direct integer kernels on both devices.
@@ -46,7 +48,7 @@ The model is derived from TinyLlama-1.1B-Chat-v1.0. The evidence covers one mode
 
 ## Related int-llm repositories
 
-This repository, `int-llm-exact-inference`, builds on three others.
+Three related projects provide the inference engine, checkpoint format and fixed-point arithmetic used in `int-llm-exact-inference`.
 
 - [`int-llm`](https://github.com/nmicic/int-llm) is the Q16.48 integer engine in C. Its serial forward is the reference for the original wide weights.
 - [`int-llm-precision-ladder`](https://github.com/nmicic/int-llm-precision-ladder) introduced the two-byte F11/F12 weights. Its loader and converter are vendored here.
