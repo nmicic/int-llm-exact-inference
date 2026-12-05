@@ -1,0 +1,45 @@
+{
+  "cpu": "AMD Ryzen 7 7700",
+  "compiler": "GCC 13.3.0",
+  "threads": 8,
+  "omp_proc_bind": "close",
+  "omp_places": "cores",
+  "hardware_thread_affinity": "OpenMP placement without a taskset mask",
+  "benchmark": "native upstream four-prompt benchmark with profiling enabled",
+  "matches_per_run": 80,
+  "generated_tokens_per_prompt": 20,
+  "reference_tokens_sha256": "4096d4e1b05ef56cef8d5d8c28904cc927350b564b56f080b02136bb22a56114",
+  "timed_runs_with_logit_tracing": false,
+  "timed_runs": [
+    {
+      "mode": "oracle",
+      "decode_ms_per_token": 162.39
+    },
+    {
+      "mode": "vnni",
+      "decode_ms_per_token": 47.31
+    },
+    {
+      "mode": "vnni",
+      "decode_ms_per_token": 47.28
+    },
+    {
+      "mode": "oracle",
+      "decode_ms_per_token": 162.79
+    },
+    {
+      "mode": "oracle",
+      "decode_ms_per_token": 162.84
+    },
+    {
+      "mode": "vnni",
+      "decode_ms_per_token": 47.25
+    }
+  ],
+  "separate_trace_runs": 4,
+  "forwards_per_trace": 102,
+  "trace_sha256": "033fdf36c78d4c6483eee897bbae993bdec8b39dcee2c792716486528f518f0d",
+  "aggregate_logits_hash": "b897f20b046928f2",
+  "harness_sha256": "aad14fd185daa635586a0a77efbc5702f57bc63291c866fa3ef83a18c74ca404",
+  "binary_sha256": "a9fca2059c79ce3d8ca6185db2972c28e39a8e7f3ad2f5d52dc955f6d288de35"
+}

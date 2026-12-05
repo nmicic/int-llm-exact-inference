@@ -142,3 +142,10 @@ build/host-digits.o: inference/model.c inference/model.h inference/wide_cpu.inc 
 
 build/wide-cpu: inference/bench.cpp inference/model.h build/host-digits.o
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++17 -O3 $(OMP_FLAGS) -DINFERENCE_WIDE_DIGITS $< build/host-digits.o -o $@
+
+build/llama_int_patched.c: $(INT_LLM)/llama_int.c experiments/wide-digits/oracle-hooks.patch | build
+	patch -s -o "$@.tmp" "$<" experiments/wide-digits/oracle-hooks.patch
+	mv "$@.tmp" "$@"
+
+build/wide-cpu-prototype: experiments/wide-digits/llama_narrow.c experiments/wide-digits/narrow.h build/llama_int_patched.c $(INT_LLM)/fp_math.h $(INT_LLM)/safetensors.h $(INT_LLM)/tokenizer.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(ORACLE_FLAGS) $(NATIVE_FLAGS) $(OMP_FLAGS) -I"$(INT_LLM)" -Ibuild $< -o $@
