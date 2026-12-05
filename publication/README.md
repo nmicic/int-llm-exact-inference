@@ -1,6 +1,6 @@
 # Publication materials
 
-GitHub carries the source, reproduction instructions, ablations and small evidence files. The model Hub carries the 2.20 GB MGWI, its digest, license and model card. The article draft uses absolute links for the proposed GitHub repository `nmicic/tinyllama-exact-inference`, including its figure, so it can be pasted into a Hugging Face article editor after the code goes live. If the repository slug changes, update those links before posting.
+The intended GitHub repository is `nmicic/int-llm-exact-inference`. It carries the source, reproduction instructions, ablations and small evidence files. The proposed model Hub bundle contains the TinyLlama 2.20 GB MGWI, its digest, license and model card. The article links to the TinyLlama release tag `v0.1.0-rc.3` for the evidence and both figures so it can be pasted into the Hugging Face article editor after the code goes live.
 
 ## Stage the model
 

@@ -1,8 +1,8 @@
-TinyLlama exact integer inference
+int-llm-exact-inference
 Copyright 2026 Nenad Mićić
 
 The integer model loader, arithmetic library, reference runner and converter
 include source from int-llm and int-llm-precision-ladder by Nenad Mićić.
-Their Apache License 2.0 notices appear in vendor/. See docs/PROVENANCE.md
+Their Apache License 2.0 notices appear in vendor/. See PROVENANCE.md
 for the exact source revisions. The TinyLlama checkpoint and the WikiText
 corpus are obtained separately from their respective publishers.

@@ -1,6 +1,8 @@
-# Exact integer inference for TinyLlama
+# Exact fixed-point inference for language models
 
-A two-byte fixed-point checkpoint ran a 64-token prompt plus 32 decode steps in **53.89 ms on an RTX 5090** and **933.71 ms on a Ryzen 7 7700**. PyTorch BF16 took 93.30 ms and 1,818.47 ms on the same machines. That is **1.73×** and **1.95×** for these warmed, single-sequence requests. The GPU control uses CUDA graphs and reused pinned I/O. The CPU control uses eight threads and PyTorch SDPA. [Full report](REPORT.md)
+The first validated checkpoint is **TinyLlama-1.1B-Chat-v1.0**. All inference timings and quality measurements below apply to this checkpoint. [Model support and porting notes](docs/MODEL_SUPPORT.md)
+
+A two-byte fixed-point checkpoint ran a 64-token prompt plus 32 decode steps in **53.89 ms on an RTX 5090** and **933.71 ms on a Ryzen 7 7700**. PyTorch BF16 took 93.30 ms and 1,818.47 ms on the same machines. That is **1.73×** and **1.95×** for these warmed, single-sequence requests. The GPU control uses CUDA graphs and reused pinned I/O. The CPU control uses eight threads and PyTorch SDPA. [Full report](RESULTS.md)
 
 **Exactness** means reproducing the integer model's signed-128 reference logits bit for bit. Across 64 prompts, the optimized CPU and both GPU configurations matched all 28,160,000 reference logits per engine. **Model quality** is a separate comparison. On 768 teacher-forced WikiText-2 test tokens, integer and native BF16 agreed on 750 top choices (97.66%). Sample perplexity was 17.327 for integer and 17.303 for BF16. [Per-window quality scores](results/quality.json) · [Per-engine hashes](results/exactness)
 
@@ -20,7 +22,7 @@ On the RTX 5090, **byte limbs gave the shorter prefill in 10 of 12 comparisons**
 
 With the original eight-byte Q16.48 weights and 64 prompt tokens, cached byte limbs took **7.96 ms** in prefill versus **11.72 ms** for cached CRT. For the entire 64+8 request the times were **37.24 ms for integer limbs**, **40.98 ms for integer CRT** and **26.49 ms for PyTorch BF16**. Decoding the two-byte checkpoint in the headline uses direct integer kernels on both devices.
 
-The original Q16.48 weights also admit a lossless row representation. On the Ryzen its integrated VNNI runner took **47.08 ms per decode step**, ahead of PyTorch BF16 at 53.66 ms. Batched prefill cut 64-token processing from 2.783 s to 0.809 s. The complete wide 64+32 request still took **2.315 s** against **1.815 s** for BF16. A separate GPU projection sweep timed all 155 linear maps at **2.19 ms** for the exact row kernel and **2.21 ms** for the tested FP16 cuBLAS kernel. End-to-end timings include additional transformer work and token feedback. [Wide CPU and GPU results](REPORT.md)
+The original Q16.48 weights also admit a lossless row representation. On the Ryzen its integrated VNNI runner took **47.08 ms per decode step**, ahead of PyTorch BF16 at 53.66 ms. Batched prefill cut 64-token processing from 2.783 s to 0.809 s. The complete wide 64+32 request still took **2.315 s** against **1.815 s** for BF16. A separate GPU projection sweep timed all 155 linear maps at **2.19 ms** for the exact row kernel and **2.21 ms** for the tested FP16 cuBLAS kernel. End-to-end timings include additional transformer work and token feedback. [Wide CPU and GPU results](RESULTS.md)
 
 ## Run it
 
@@ -38,4 +40,4 @@ OMP_NUM_THREADS=8 python tools/generate.py models/tinyllama.mgwi models/bf16/tok
 
 For the RTX 5090, build `make build/width-gpu CUDA_ARCH=sm_120` and add `--engine cuda` or `--engine cuda-stream` to the generation command. To verify the stored exactness and quality evidence offline, run `python3 evaluation/verify.py`. [Build, timing and evaluation commands](docs/REPRODUCE.md) · [Fast kernels](inference/FAST.md)
 
-The model is derived from TinyLlama-1.1B-Chat-v1.0. The evidence covers one model, one CPU, one GPU and the listed request shapes. The repository includes the custom runtime, conversion tools, publication materials and Apache-2.0 code. [Source revisions and artifact hashes](docs/PROVENANCE.md) · [Base model](https://huggingface.co/TinyLlama/TinyLlama-1.1B-Chat-v1.0) · [License](LICENSE)
+The model is derived from TinyLlama-1.1B-Chat-v1.0. The evidence covers one model, one CPU, one GPU and the listed request shapes. The repository includes the custom runtime, conversion tools, publication materials and Apache-2.0 code. [Source revisions and artifact hashes](PROVENANCE.md) · [Base model](https://huggingface.co/TinyLlama/TinyLlama-1.1B-Chat-v1.0) · [License](LICENSE)
