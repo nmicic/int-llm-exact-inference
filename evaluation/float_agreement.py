@@ -6,6 +6,7 @@ work directory like the case manifest. `table` reads those files and writes the 
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -55,13 +56,22 @@ def table(args):
         data = json.loads(path.read_text())
         if manifest not in (None, data["manifest_sha256"]):
             sys.exit("the files score different manifests")
+        if not data["labels"] or (labels is not None and data["labels"] != labels):
+            sys.exit(f"{path}: empty or inconsistent label sequence")
         manifest, labels = data["manifest_sha256"], data["labels"]
         for name, value in data["configs"].items():
+            if len(value["top"]) != len(labels) or not math.isfinite(value["nll_sum"]):
+                sys.exit(f"{path}: incomplete or non-finite scores for {name}")
             if name == "fixed-point":
-                if configs.setdefault(name, value)["top"] != value["top"]:
-                    sys.exit("fixed-point choices differ between files")
+                previous = configs.setdefault(name, value)
+                if (previous["top"] != value["top"]
+                        or not math.isclose(previous["nll_sum"], value["nll_sum"], rel_tol=1e-12)):
+                    sys.exit("fixed-point scores differ between files")
             else:
-                configs[f"{data['host']} {name}"] = value
+                key = f"{data['host']} {name}"
+                if key in configs:
+                    sys.exit(f"{path}: duplicate configuration {key}")
+                configs[key] = value
     names = list(configs)
     rows = [dict(configuration=a, nll_per_token=configs[a]["nll_sum"] / len(labels),
                  correct=sum(x == y for x, y in zip(configs[a]["top"], labels)),

@@ -29,6 +29,8 @@ build/fast-edges
 
 The fetcher verifies every file against the pinned model revision. The converter reads regular files and refuses to replace an output file. It also refuses a destination directory that other users can write to, which is what `mkdir` creates under a umask of 002. `tools/checkpoint.py` creates a missing `models/` without that access and names the `chmod` to run for an existing directory. The model directory uses the original `config.json`, `model.safetensors` and `tokenizer.json`. The loader accepts the MGWI file directly. CUDA targets can be skipped on a CPU-only machine. The packed CPU implementation selects its AVX-512 VNNI/VBMI path at compile time. Build on the target CPU with `-march=native`. Other supported compilers can use the scalar arithmetic path. The published CPU timing is for the Ryzen build.
 
+With Apple Clang on Apple silicon, build the serial CPU reference and portable narrow and wide engines with `make -j4 build/width-oracle build/width-fast build/wide-cpu check-packed OMP_FLAGS=`. The packed edge test exercises the int64 fallback on this architecture.
+
 ## Run one request
 
 ```sh
@@ -84,11 +86,24 @@ python validation/teacher.py models/tinyllama.mgwi
 
 Two further checks go beyond the pinned manifest. The first compares the optimized engines with the reference on seeded prompts of 257, 511, 512, 1,000 and 2,047 tokens. The second scores the same 32 windows with other floating configurations and counts, for every pair including the fixed-point model, how often the top choice is the same. Name each machine with `--host`, copy the score files to one place and give them all to `table`. A score file holds token IDs of the text and stays in the work directory.
 
+On the Ryzen, run the CPU checks with the thread settings above.
+
 ```sh
-taskset -c 0-7 python validation/long_prompts.py models/tinyllama.mgwi work/long-prompts.json --engines cpu cached streamed
-python evaluation/float_agreement.py score models/bf16 work/cases.json work/float-agreement.json --host gpu-host \
-    --configs bfloat16:cuda float32:cuda bfloat16:cpu float32:cpu --logits work/logits
-python evaluation/float_agreement.py table work/float-agreement.json --output work/float-agreement-counts.json
+taskset -c 0-7 python validation/long_prompts.py models/tinyllama.mgwi work/long-ryzen.json --engines cpu
+taskset -c 0-7 python evaluation/float_agreement.py score models/bf16 work/cases.json work/ryzen-scores.json --host 'Ryzen 7 7700' --configs bfloat16:cpu float32:cpu
+```
+
+On the GPU server, include the two CUDA layouts, the host CPU and the integer teacher-forced logits saved above.
+
+```sh
+python validation/long_prompts.py models/tinyllama.mgwi work/long-gpu.json --engines cached streamed cpu
+python evaluation/float_agreement.py score models/bf16 work/cases.json work/gpu-scores.json --host 'RTX 5090 host' --configs bfloat16:cuda float32:cuda float16:cuda bfloat16:cpu float32:cpu --logits work/logits
+```
+
+Place the two score files together to regenerate all eight rows in their published order.
+
+```sh
+python evaluation/float_agreement.py table work/gpu-scores.json work/ryzen-scores.json --output work/float-agreement-counts.json
 ```
 
 ## Wide checkpoint and projections
@@ -151,7 +166,7 @@ python evaluation/check_methods.py --gpu work/methods.json --cpu work/wide-cpu.j
 python tools/generate.py models/tinyllama.mgw models/bf16/tokenizer.json 'The capital of France is' --engine wide-cpu
 ```
 
-`cpu-digits` runs batched prefill and direct decode. `cpu-digits-serial` traverses the same prompt one token at a time through the same arithmetic. `build/wide-cpu` also accepts `upstream` for the wide serial forward. On Apple silicon a portable build can use `make build/wide-cpu OMP_FLAGS=`. The GPU generation options for the original MGW are `wide-cuda` and `wide-cuda-stream`.
+`cpu-digits` runs batched prefill and direct decode. `cpu-digits-serial` traverses the same prompt one token at a time through the same arithmetic. `build/wide-cpu` also accepts `upstream` for the wide serial forward. The GPU generation options for the original MGW are `wide-cuda` and `wide-cuda-stream`.
 
 To repeat the earlier four-prompt decode-only comparison, build the separate threaded prototype and run both modes on the original MGW. The expected 80 token IDs are the four reference arrays in the pinned upstream FP16 benchmark. Each run should report 80/80. For a numerical trace, repeat each mode with a distinct `NW_HASH_TRACE` file and compare the files. Tracing was disabled for the timed runs. [Recorded medians and trace hashes](../results/wide-cpu-prototype.json) · [Upstream reference arrays](https://github.com/nmicic/int-llm/blob/0b4b6d04eb3e9e969d125804a154309eed3be9de/gpu/bench_full_fp16.cu)
 

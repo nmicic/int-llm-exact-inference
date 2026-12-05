@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -32,22 +33,18 @@ def verify(path, expected):
         raise ValueError(f"{path.name}: unexpected SHA-256")
 
 
-def make_private(directory):
-    """Create DIRECTORY and its missing parents without group or world write access.
-
-    The converter refuses a destination that other users can write to, which is
-    what a plain mkdir creates under umask 002.
-    """
+def make_model_directory(directory):
+    """Create missing path components with write access only for their owner."""
     missing = []
     while not directory.exists():
         missing.append(directory)
         directory = directory.parent
     for path in reversed(missing):
-        path.mkdir(mode=0o755)
+        path.mkdir(mode=0o755, exist_ok=True)
 
 
 def fetch(directory):
-    make_private(directory.absolute())
+    make_model_directory(directory.absolute())
     for name, expected in FILES.items():
         dest = directory / name
         if not dest.exists():
@@ -68,10 +65,10 @@ def fetch(directory):
 
 def pack(model, output):
     folder = output.absolute().parent
-    make_private(folder)
+    make_model_directory(folder)
     if folder.stat().st_mode & 0o022:
-        sys.exit(f"{folder} can be written by its group or by other users, and the converter "
-                 f"refuses such a destination. Run: chmod go-w {folder}")
+        sys.exit(f"{folder} allows group or world writes. Choose a directory for your own outputs, "
+                 f"or, if this one is yours alone, run chmod go-w {shlex.quote(str(folder))}")
     subprocess.run([sys.executable, ROOT / "vendor/precision-ladder/tools/safetensors_to_mgwi.py",
         "--default-bits", "11", "--set", "model.layers.*.self_attn.*_proj.weight=12",
         "--set", "model.layers.*.mlp.*_proj.weight=12",
@@ -82,8 +79,13 @@ def pack(model, output):
 def stage(checkpoint, dest, code_url):
     from urllib.parse import urlparse
     url = urlparse(code_url)
-    if url.scheme != "https" or url.netloc != "github.com" or len(url.path.strip("/").split("/")) < 2:
-        raise ValueError("supply the intended HTTPS GitHub code URL")
+    parts = url.path.strip("/").split("/", 3)
+    if (url.scheme != "https" or url.netloc != "github.com" or url.params or url.query or url.fragment
+            or len(parts) < 2 or not all(parts)
+            or (len(parts) != 2 and (len(parts) != 4 or parts[2] != "tree"))):
+        raise ValueError("supply an HTTPS GitHub repository URL or a tagged tree URL")
+    revision = parts[3] if len(parts) == 4 else "HEAD"
+    file_url = f"https://github.com/{parts[0]}/{parts[1]}/blob/{revision}"
     if dest.exists():
         raise FileExistsError("choose a new staging directory")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -94,7 +96,8 @@ def stage(checkpoint, dest, code_url):
         shutil.copyfile(checkpoint, target)
         verify(target, PACKED)
         card = (ROOT / "publication/huggingface/README.md").read_text()
-        (bundle / "README.md").write_text(card.replace("{{CODE_URL}}", code_url.rstrip("/")))
+        card = card.replace("{{CODE_URL}}", code_url.rstrip("/")).replace("{{CODE_FILE_URL}}", file_url)
+        (bundle / "README.md").write_text(card)
         shutil.copyfile(ROOT / "LICENSE", bundle / "LICENSE")
         (bundle / ".gitattributes").write_text("*.mgwi filter=lfs diff=lfs merge=lfs -text\n")
         (bundle / "SHA256SUMS").write_text(f"{PACKED}  tinyllama.mgwi\n")

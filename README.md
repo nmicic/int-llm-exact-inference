@@ -4,7 +4,7 @@ The first validated checkpoint is **TinyLlama-1.1B-Chat-v1.0**. All inference ti
 
 A two-byte fixed-point checkpoint ran a 64-token prompt plus 32 decode steps in **53.89 ms on an RTX 5090** and **933.71 ms on a Ryzen 7 7700**. PyTorch BF16 took 93.30 ms and 1,818.47 ms on the same machines. That is **1.73×** and **1.95×** for these warmed, single-sequence requests. The GPU control uses CUDA graphs and reused pinned I/O. The CPU control uses eight threads and PyTorch SDPA. [Full report](RESULTS.md)
 
-**Exactness** means reproducing the integer model's signed-128 reference logits bit for bit. Across 64 prompts, the optimized CPU and both GPU configurations matched all 28,160,000 reference logits per engine. **Model quality** is a separate comparison. On 768 teacher-forced WikiText-2 test tokens, integer and native BF16 agreed on 750 top choices (97.66%). Sample perplexity was 17.327 for integer and 17.303 for BF16. Against an FP32 evaluation of the original checkpoint, the integer model differed on 8 top choices and BF16 runs on 8 to 13. [Per-window quality scores](results/quality.json) · [Per-engine hashes](results/exactness)
+**Exactness** means reproducing the integer model's signed-128 reference logits bit for bit. Across 64 prompts, the optimized CPU and both GPU configurations matched all 28,160,000 reference logits per engine. **Model quality** is a separate comparison. On 768 teacher-forced WikiText-2 test tokens, integer and PyTorch BF16 on the RTX 5090 agreed on 750 top choices (97.66%). Sample perplexity was 17.327 for integer and 17.303 for BF16. Against an FP32 evaluation of the original checkpoint, the integer model differed on 8 top choices and BF16 runs on 8 to 13. [Per-window quality scores](results/quality.json) · [FP32 and BF16 comparison](results/float-agreement.json) · [Per-engine hashes](results/exactness)
 
 | Machine and request | Fast integer | PyTorch BF16 | BF16 time / integer time |
 |---|---:|---:|---:|
@@ -39,6 +39,8 @@ OMP_NUM_THREADS=8 python tools/generate.py models/tinyllama.mgwi models/bf16/tok
 ```
 
 For the RTX 5090, build `make build/width-gpu CUDA_ARCH=sm_120` and add `--engine cuda` or `--engine cuda-stream` to the generation command. To verify the stored exactness and quality evidence offline, run `python3 evaluation/verify.py`. [Build, timing and evaluation commands](docs/REPRODUCE.md) · [Fast kernels](inference/FAST.md)
+
+Continuous integration builds the Linux CPU engines, exercises checkpoint directory handling and arithmetic edge cases, and checks the recorded evidence. The packed CPU test reports which instruction paths the runner can execute. Full-model and CUDA runs use the hardware procedure in the reproduction guide. [CI workflow](.github/workflows/check.yml)
 
 The model is derived from TinyLlama-1.1B-Chat-v1.0. The evidence covers one model, one CPU, one GPU and the listed request shapes. The repository includes the custom runtime, conversion tools, publication materials and Apache-2.0 code. [Source revisions and artifact hashes](PROVENANCE.md) · [Base model](https://huggingface.co/TinyLlama/TinyLlama-1.1B-Chat-v1.0) · [License](LICENSE)
 

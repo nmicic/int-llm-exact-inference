@@ -36,12 +36,14 @@ def main():
                 env = dict(clean)
                 if binary == "width-gpu":
                     env.update(INFER_GRAPH="1", INFER_PRECISION="mgwi-q16", INFER_FAST="words,norm,attend,tables,cache,limbs")
+                out.unlink(missing_ok=True)
                 subprocess.run([ROOT / "build" / binary, args.checkpoint, mode, prompt, str(args.steps), "1", "0", out],
                                env=env, check=True, stdout=subprocess.DEVNULL)
                 data = out.read_bytes()
                 if len(data) != (args.steps + 1) * 32000 * 8 or (expected is not None and data != expected):
                     raise ValueError(f"{engine} disagrees with the reference at {length} prompt positions")
-                expected = data
+                if expected is None:
+                    expected = data
             rows.append(dict(prompt_tokens=length, decode_steps=args.steps, engines=args.engines,
                              prompt_sha256=hashlib.sha256(prompt.read_bytes()).hexdigest(),
                              logits_sha256=hashlib.sha256(expected).hexdigest()))

@@ -1,0 +1,248 @@
+{
+  "device": "cpu",
+  "reps": 5,
+  "warmups": 2,
+  "rounds": 2,
+  "rows": [
+    {
+      "round": 1,
+      "case": "64+32",
+      "engine": "packed",
+      "prefill_decode_ms": [
+        [
+          133.947308,
+          872.556471
+        ],
+        [
+          177.808882,
+          845.906651
+        ],
+        [
+          131.554913,
+          800.53912
+        ],
+        [
+          131.027439,
+          800.76247
+        ],
+        [
+          130.988787,
+          800.662073
+        ]
+      ],
+      "logits_sha256": "5dc887b93bc1a8591e1076a7840b923e6a43db842e6ac60e4175b06caf148589",
+      "median_request_ms": 932.0940330000001,
+      "device_setup_delta_bytes": null
+    },
+    {
+      "round": 1,
+      "case": "64+32",
+      "engine": "bf16",
+      "prefill_decode_ms": [
+        [
+          98.771723,
+          1733.296525
+        ],
+        [
+          98.12296,
+          1729.479643
+        ],
+        [
+          97.473018,
+          1723.814463
+        ],
+        [
+          97.567905,
+          1720.921857
+        ],
+        [
+          98.15382,
+          1722.372508
+        ]
+      ],
+      "logits_sha256": "18beac26cbc7dfdc8fb43715f37f6b7ab44016ee3c9f90c944adcef31eadbd4c",
+      "median_request_ms": 1821.2874809999998,
+      "device_setup_delta_bytes": null
+    },
+    {
+      "round": 1,
+      "case": "256+8",
+      "engine": "packed",
+      "prefill_decode_ms": [
+        [
+          512.33849,
+          204.072159
+        ],
+        [
+          516.563446,
+          204.301811
+        ],
+        [
+          512.940886,
+          204.318239
+        ],
+        [
+          513.569847,
+          204.568764
+        ],
+        [
+          513.033939,
+          204.670364
+        ]
+      ],
+      "logits_sha256": "13596dce149df4fd45a89ba35160d7c2988ac8bb51820f87fcb7b09ba4d0ff14",
+      "median_request_ms": 717.704303,
+      "device_setup_delta_bytes": null
+    },
+    {
+      "round": 1,
+      "case": "256+8",
+      "engine": "bf16",
+      "prefill_decode_ms": [
+        [
+          295.714526,
+          466.236228
+        ],
+        [
+          296.139697,
+          466.536984
+        ],
+        [
+          302.361734,
+          466.968516
+        ],
+        [
+          298.502347,
+          466.066815
+        ],
+        [
+          293.220431,
+          466.1789
+        ]
+      ],
+      "logits_sha256": "3333f51c2bba4b1e3e8ac4cd405196f31cb6b1f6e818a0e8f0030b3e14791e0e",
+      "median_request_ms": 762.676681,
+      "device_setup_delta_bytes": null
+    },
+    {
+      "round": 2,
+      "case": "64+32",
+      "engine": "bf16",
+      "prefill_decode_ms": [
+        [
+          97.527348,
+          1718.789164
+        ],
+        [
+          97.873572,
+          1720.969992
+        ],
+        [
+          97.386785,
+          1717.486842
+        ],
+        [
+          97.712958,
+          1716.248363
+        ],
+        [
+          97.877521,
+          1715.748211
+        ]
+      ],
+      "logits_sha256": "18beac26cbc7dfdc8fb43715f37f6b7ab44016ee3c9f90c944adcef31eadbd4c",
+      "median_request_ms": 1814.873627,
+      "device_setup_delta_bytes": null
+    },
+    {
+      "round": 2,
+      "case": "64+32",
+      "engine": "packed",
+      "prefill_decode_ms": [
+        [
+          131.280817,
+          802.28071
+        ],
+        [
+          131.03656,
+          800.799942
+        ],
+        [
+          131.362123,
+          801.695568
+        ],
+        [
+          131.598715,
+          802.684505
+        ],
+        [
+          131.681263,
+          801.863836
+        ]
+      ],
+      "logits_sha256": "5dc887b93bc1a8591e1076a7840b923e6a43db842e6ac60e4175b06caf148589",
+      "median_request_ms": 933.5450989999999,
+      "device_setup_delta_bytes": null
+    },
+    {
+      "round": 2,
+      "case": "256+8",
+      "engine": "bf16",
+      "prefill_decode_ms": [
+        [
+          301.959349,
+          464.993091
+        ],
+        [
+          296.903478,
+          464.970898
+        ],
+        [
+          299.847793,
+          465.043344
+        ],
+        [
+          301.863948,
+          467.804104
+        ],
+        [
+          301.57206,
+          464.862302
+        ]
+      ],
+      "logits_sha256": "3333f51c2bba4b1e3e8ac4cd405196f31cb6b1f6e818a0e8f0030b3e14791e0e",
+      "median_request_ms": 766.434362,
+      "device_setup_delta_bytes": null
+    },
+    {
+      "round": 2,
+      "case": "256+8",
+      "engine": "packed",
+      "prefill_decode_ms": [
+        [
+          515.178612,
+          204.751352
+        ],
+        [
+          515.690598,
+          207.790672
+        ],
+        [
+          528.46347,
+          205.045364
+        ],
+        [
+          520.200098,
+          205.438993
+        ],
+        [
+          519.600328,
+          205.150112
+        ]
+      ],
+      "logits_sha256": "13596dce149df4fd45a89ba35160d7c2988ac8bb51820f87fcb7b09ba4d0ff14",
+      "median_request_ms": 724.75044,
+      "device_setup_delta_bytes": null
+    }
+  ]
+}
