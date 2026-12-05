@@ -35,7 +35,7 @@ These are whole-model **prefill** times on the RTX 5090 for one sequence, in mil
 
 | Checkpoint / state | Prompt tokens | CRT cached | Limbs cached | CRT streamed | Limbs streamed |
 |---|---:|---:|---:|---:|---:|
-| Two-byte / Q16.16 | 64 | 5.89 | **3.69** | 8.68 | **6.41** |
+| Two-byte / Q16.16 | 64 | 5.88 | **3.69** | 8.68 | **6.41** |
 | Two-byte / Q16.16 | 256 | 12.17 | **11.77** | 17.11 | **14.94** |
 | Two-byte / Q16.48 | 64 | 10.05 | **6.19** | 15.51 | **8.69** |
 | Two-byte / Q16.48 | 256 | **28.28** | 30.78 | 35.79 | **33.20** |
