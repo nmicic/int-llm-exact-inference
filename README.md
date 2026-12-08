@@ -6,6 +6,8 @@ A two-byte fixed-point checkpoint ran a 64-token prompt plus 32 decode steps in 
 
 **Exactness** means reproducing the integer model's signed-128 reference logits bit for bit. Across 64 prompts, the optimized CPU and both GPU configurations matched all 28,160,000 reference logits per engine. **Model quality** is a separate comparison. On 768 teacher-forced WikiText-2 test tokens, integer and PyTorch BF16 on the RTX 5090 agreed on 750 top choices (97.66%). Sample perplexity was 17.327 for integer and 17.303 for BF16. Against an FP32 evaluation of the original checkpoint, the integer model differed on 8 top choices and BF16 runs on 8 to 13. [Per-window quality scores](results/quality.json) · [FP32 and BF16 comparison](results/float-agreement.json) · [Per-engine hashes](results/exactness)
 
+The 768-token quality sample used contexts of 8 to 119 tokens. Across 64 longer WikiText-2 windows, each with 511 next-token predictions, mean KL divergence from FP32 was 0.001250 for v0.1.0 and 0.000330 for PyTorch BF16. The v0.1.0 attention calculation rounds down each weighted value before adding. Rounding down once after summing reduced KL to 0.000309 on the same windows. This changes the logits and is planned for the next version.
+
 | Machine and request | Fast integer | PyTorch BF16 | BF16 time / integer time |
 |---|---:|---:|---:|
 | RTX 5090, 64+32, cached | 53.89 ms | 93.30 ms | 1.73× |

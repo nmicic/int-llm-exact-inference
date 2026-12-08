@@ -63,6 +63,8 @@ Floating executions of the checkpoint also differ from each other. We scored the
 | BF16, RTX 5090 host CPU | 753 | 755 | 757 |
 | FP16, RTX 5090 | 760 | 766 | 758 |
 
+The 768-token quality sample used contexts of 8 to 119 tokens. Across 64 longer WikiText-2 windows, each with 511 next-token predictions, mean KL divergence from FP32 was 0.001250 for v0.1.0 and 0.000330 for PyTorch BF16. The v0.1.0 attention calculation rounds down each weighted value before adding. Rounding down once after summing reduced KL to 0.000309 on the same windows. This changes the logits and is planned for the next version.
+
 ## What executed
 
 The release GPU trace on 64+32 contains 33 graph replays per engine. Integer prefill launched **154 CUTLASS signed-INT8 Tensor Core GEMMs**, 154 limb recombinations and a direct integer vocabulary head. The 32 decode steps used 4,960 direct packed-row projection kernels, or 155 per step. The BF16 control launched 154 BF16 Tensor Core GEMMs in prefill and BF16 matrix-vector kernels in decode. Both paths copied all 33 logit vectors back across the device boundary for greedy feedback. Integer values are widened to the common file format on the host. The trace is an execution check. All headline times came from unprofiled runs. [Release dispatch counts](results/narrow-dispatch.json) · [Earlier residue dispatch](results/width-dispatch.json)

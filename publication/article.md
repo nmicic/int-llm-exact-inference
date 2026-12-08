@@ -26,4 +26,6 @@ For the original wide weights, the new Ryzen runner cut prefill from 2.78 second
 
 ## What would change the conclusion?
 
-A stronger production BF16 runtime is a different comparator. A longer context, batched independent users, different hardware or a different checkpoint can change how weight bandwidth and arithmetic trade off. A larger quality study could reveal differences the 768 tokens miss. The source, hashes, matched timings and slower alternatives make each of those questions testable. [Full report](https://github.com/nmicic/int-llm-exact-inference/blob/v0.1.0/RESULTS.md)
+The 768-token quality sample used contexts of 8 to 119 tokens. Across 64 longer WikiText-2 windows, each with 511 next-token predictions, mean KL divergence from FP32 was 0.001250 for v0.1.0 and 0.000330 for PyTorch BF16. The v0.1.0 attention calculation rounds down each weighted value before adding. Rounding down once after summing reduced KL to 0.000309 on the same windows. This changes the logits and is planned for the next version.
+
+A stronger production BF16 runtime is a different comparator. A longer context, batched independent users, different hardware or a different checkpoint can change how weight bandwidth and arithmetic trade off. The source, hashes, matched timings and slower alternatives make each of those questions testable. [Full report](https://github.com/nmicic/int-llm-exact-inference/blob/v0.1.0/RESULTS.md)
