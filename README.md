@@ -2,20 +2,29 @@
 
 Given the same integer checkpoint and tokens, this runtime produces identical next-token scores (logits) on a CPU and a GPU. Comparing every score lets you catch a numerical regression even when the generated text looks right.
 
-**v0.1.0 ships the TinyLlama-1.1B-Chat runner.** For a 64-token prompt followed by 32 decode steps, PyTorch BF16 took **1.73× as long on an RTX 5090** and **1.95× as long on a Ryzen 7 7700**. Experimental ports of SmolLM2, LLM-jp, Qwen2.5 (0.5B and 7B), Qwen3, OLMo and Phi-3 Mini bring the total to **11 checkpoints across five architectures**. All eleven matched their integer reference and finished that request sooner than PyTorch BF16 on both devices. Longer prompts favored BF16 on the GPU during prefill.
+**v0.1.0 ships the TinyLlama-1.1B-Chat runner.** For a 64-token prompt followed by 32 decode steps, PyTorch BF16 took **1.73× as long on an RTX 5090** and **1.95× as long on a Ryzen 7 7700**. Experimental ports of SmolLM2, LLM-jp, Qwen2.5 (0.5B and 7B), Qwen3, OLMo and Phi-3 Mini bring the total to **11 checkpoints across five architectures**. All eleven matched their integer reference on both devices. Integer was faster at generating tokens after a 64-token prompt. PyTorch BF16 processed long prompts faster on the GPU.
 
 ## Where the speedup holds
 
-Times are median milliseconds, **integer / PyTorch BF16**, over ten warm requests at batch size one. Prefill processes the prompt and yields the first prediction. Each decode step predicts one more token. The GPU caches the weight planes and the Ryzen uses eight threads.
+We timed each request ten times after warmup, one sequence at a time. The tables show the median time for the whole request. The **shorter time** is bold. Processing the prompt (prefill) gives the first prediction. Each decode step gives one more. The integer GPU engine splits its weights into bytes before timing. Both CPU engines use eight threads.
 
-| Device | Prompt + decode | TinyLlama-1.1B (ms) | Qwen2.5-7B (ms) | Checkpoints faster with integer |
+| Model on RTX 5090 GPU | Prompt tokens | Decode steps | Integer time (ms) | PyTorch BF16 time (ms) |
 |---|---:|---:|---:|---:|
-| RTX 5090 | 64 + 32 | 53.89 / 93.30 | 253.34 / 364.97 | 11 of 11 |
-| Ryzen 7 7700 | 64 + 32 | 933.71 / 1,818.47 | 6,291.67 / 10,025.43 | 11 of 11 |
-| RTX 5090 | 256 + 8 | 25.04 / 31.53 | 117.95 / 113.05 | 8 of 11 |
-| Ryzen 7 7700 | 256 + 8 | 722.32 / 761.18 | 5,264.95 / 4,130.87 | 5 of 11 |
+| TinyLlama-1.1B | 64 | 32 | **53.89** | 93.30 |
+| TinyLlama-1.1B | 256 | 8 | **25.04** | 31.53 |
+| Qwen2.5-7B | 64 | 32 | **253.34** | 364.97 |
+| Qwen2.5-7B | 256 | 8 | 117.95 | **113.05** |
 
-On the 5090, PyTorch processed 256-, 1,024- and 2,047-token prompts faster on **every checkpoint**. Integer generated the next token after 2,047 prompt tokens **1.08–1.60× faster**. At that length on the Ryzen, integer won four prefills and ten next-token steps.
+| Model on Ryzen 7 7700 CPU | Prompt tokens | Decode steps | Integer time (ms) | PyTorch BF16 time (ms) |
+|---|---:|---:|---:|---:|
+| TinyLlama-1.1B | 64 | 32 | **933.71** | 1,818.47 |
+| TinyLlama-1.1B | 256 | 8 | **722.32** | 761.18 |
+| Qwen2.5-7B | 64 | 32 | **6,291.67** | 10,025.43 |
+| Qwen2.5-7B | 256 | 8 | 5,264.95 | **4,130.87** |
+
+With 64 prompt tokens and 32 decode steps, integer finished faster on all 11 checkpoints on both devices. With 256 prompt tokens and 8 decode steps, integer finished faster on **8 of 11** on the GPU and **5 of 11** on the CPU.
+
+On the 5090, PyTorch processed 256-, 1,024- and 2,047-token prompts faster on **every checkpoint**. Integer generated the next token after 2,047 prompt tokens **1.08–1.60× faster**. At that length on the Ryzen, integer processed the prompt faster on four models and generated the next token faster on ten.
 
 The floating runtime also matters. At 64+32, integer Qwen2.5-7B beat llama.cpp with BF16 weights on both machines. On SmolLM2-135M the two GPU times were nearly identical at 34.49 ms for integer and 34.36 ms for llama.cpp. [Per-model times, floating controls and context limits](docs/MODEL_SUPPORT.md)
 
@@ -27,7 +36,7 @@ In my Cunningham chain search I used the Chinese remainder theorem (CRT) to comb
 
 ## Exact logits and prediction quality
 
-On 64 TinyLlama prompts, the packed CPU engine and both CUDA layouts each matched **28,160,000 logits bit for bit** against a reference that accumulates each projection dot product in signed 128-bit arithmetic. To compare with the original floating-point model, we scored next-token predictions. On 768 WikiText-2 targets, integer and GPU BF16 chose the same token 750 times. Sample perplexity was 17.327 for integer and 17.303 for BF16. Across all eleven checkpoints, the integer top choice differed from FP32 on 2–23 of 768 targets per model, fewer on each sample than GPU BF16 (12–35). [TinyLlama digests](results/exactness) · [TinyLlama scores](results/quality.json) · [Per-model scores](docs/MODEL_SUPPORT.md#results-by-checkpoint)
+On 64 TinyLlama prompts, the packed CPU engine and both CUDA layouts each matched **28,160,000 logits bit for bit** against a reference that accumulates each projection dot product in signed 128-bit arithmetic. To compare with the original floating-point model, we scored next-token predictions. On 768 WikiText-2 targets, integer and GPU BF16 chose the same token 750 times. Sample perplexity was 17.327 for integer and 17.303 for BF16. Across all eleven checkpoints, the integer top choice differed from FP32 on 2–23 of 768 targets per model, fewer on each sample than GPU BF16 (12–35). [TinyLlama digests](results/exactness) · [TinyLlama scores](results/quality.json) · [Per-model scores](docs/MODEL_SUPPORT.md#next-token-choices-compared-with-fp32)
 
 The 768-token quality sample used contexts of 8 to 119 tokens. Across 64 longer WikiText-2 windows, each with 511 next-token predictions, mean KL divergence from FP32 was 0.001250 for v0.1.0 and 0.000330 for PyTorch BF16. The v0.1.0 attention calculation rounds down each weighted value before adding. Rounding down once after summing reduced KL to 0.000309 on the same windows. This changes the logits and is planned for the next version.
 
