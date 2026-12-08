@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use the TinyLlama software or its release benchmarks, please cite this version."
+type: software
+title: "Exact fixed-point inference for language models"
+authors:
+  - family-names: "Mićić"
+    given-names: "Nenad"
+    orcid: "https://orcid.org/0009-0005-6816-8621"
+version: "0.1.0"
+date-released: "2026-12-05"
+commit: "73f6cf18667ff49e886bed14699c12e64ed58305"
+repository-code: "https://github.com/nmicic/int-llm-exact-inference"
+url: "https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.0"
+license: Apache-2.0
+abstract: >-
+  Fixed-point TinyLlama inference on CPU and CUDA. The optimized engines
+  reproduce the integer reference logits bit for bit. The release includes
+  a checkpoint converter, timing comparisons with PyTorch BF16 and
+  next-token quality measurements.
+keywords:
+  - fixed-point arithmetic
+  - deterministic inference
+  - language models
+  - reproducibility

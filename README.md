@@ -1,8 +1,28 @@
 # Exact fixed-point inference for language models
 
+**Author:** Nenad Micic, Belgium — [LinkedIn](https://be.linkedin.com/in/nenadmicic)
+· [ORCID 0009-0005-6816-8621](https://orcid.org/0009-0005-6816-8621)
+
+Copyright (c) 2026 Nenad Mićić — Apache-2.0
+
 Given the same integer checkpoint and tokens, this runtime produces identical next-token scores (logits) on a CPU and a GPU. Comparing every score lets you catch a numerical regression even when the generated text looks right.
 
 **v0.1.0 ships the TinyLlama-1.1B-Chat runner.** For a 64-token prompt followed by 32 decode steps, PyTorch BF16 took **1.73× as long on an RTX 5090** and **1.95× as long on a Ryzen 7 7700**. Experimental ports of SmolLM2, LLM-jp, Qwen2.5 (0.5B and 7B), Qwen3, OLMo and Phi-3 Mini bring the total to **11 checkpoints across five architectures**. All eleven matched their integer reference on both devices. Integer was faster at generating tokens after a 64-token prompt. PyTorch BF16 processed long prompts faster on the GPU.
+
+[Benchmark tables](#where-the-speedup-holds) · [Validation report](RESULTS.md) · [Article draft](publication/article.md) · [How to cite](citation.md)
+
+## Related int-llm repositories
+
+| Repository | What it does |
+|---|---|
+| [int-llm](https://github.com/nmicic/int-llm) | Provides the Q16.48 C engine used as the reference for the original TinyLlama weights. |
+| [int-llm-precision-ladder](https://github.com/nmicic/int-llm-precision-ladder) | Introduced the two-byte weight format and converter used by this release. |
+| [int-llm-q16-16](https://github.com/nmicic/int-llm-q16-16) | Tests how many bits MicroGPT needs to store parameters, gradients and optimizer state during training. |
+| [int-llm-coordinate-permutation](https://github.com/nmicic/int-llm-coordinate-permutation) | Tests reversible changes to the order of tokens, neurons and attention heads in Llama checkpoints. |
+| [int-llm-sql](https://github.com/nmicic/int-llm-sql) | Reproduces integer MicroGPT inference in SQLite. |
+| [int-llm-postscript](https://github.com/nmicic/int-llm-postscript) | Reproduces integer MicroGPT inference and training in PostScript. |
+| [int-llm-brainfuck](https://github.com/nmicic/int-llm-brainfuck) | Generates Brainfuck programs that reproduce integer MicroGPT inference and training. |
+| [int-llm-viz](https://github.com/nmicic/int-llm-viz) | Shows the weights and each step of Q16.48 MicroGPT inference in a browser. |
 
 ## Where the speedup holds
 
@@ -27,6 +47,10 @@ With 64 prompt tokens and 32 decode steps, integer finished faster on all 11 che
 On the 5090, PyTorch processed 256-, 1,024- and 2,047-token prompts faster on **every checkpoint**. Integer generated the next token after 2,047 prompt tokens **1.08–1.60× faster**. At that length on the Ryzen, integer processed the prompt faster on four models and generated the next token faster on ten.
 
 The floating runtime also matters. At 64+32, integer Qwen2.5-7B beat llama.cpp with BF16 weights on both machines. On SmolLM2-135M the two GPU times were nearly identical at 34.49 ms for integer and 34.36 ms for llama.cpp. [Per-model times, floating controls and context limits](docs/MODEL_SUPPORT.md)
+
+![TinyLlama median request time in milliseconds for integer and PyTorch BF16 on the RTX 5090 and Ryzen 7 7700. Integer finished sooner on both devices for both requests.](publication/request-latency.png)
+
+*TinyLlama request times. The chart labels 64+32 and 256+8 give prompt tokens followed by decode steps. The GPU and CPU panels use different time scales.*
 
 ## How the integer runtime works
 
@@ -56,6 +80,8 @@ OMP_NUM_THREADS=8 python tools/generate.py models/tinyllama.mgwi models/bf16/tok
 
 On an RTX 5090, build with `make build/width-gpu CUDA_ARCH=sm_120` and add `--engine cuda` or `--engine cuda-stream` to the generation command.
 
+The CI workflow builds the CPU engines and checks the recorded results. [Numerical checks on GitHub](https://github.com/nmicic/int-llm-exact-inference/actions/workflows/check.yml)
+
 ## Reading guide
 
 | What you will find | Document |
@@ -66,10 +92,11 @@ On an RTX 5090, build with `make build/width-gpu CUDA_ARCH=sm_120` and add `--en
 | How packed CPU rows and CUDA kernels preserve the reference arithmetic | [Fast inference paths](inference/FAST.md) |
 | When CRT or byte limbs win, including the original eight-byte weights | [Arithmetic widths](inference/WIDTH.md) |
 | Pinned sources, checkpoint hashes and prior work on digit splitting and CRT | [Provenance](PROVENANCE.md) |
+| Release citation, author ORCID and a separate citation for the 11-checkpoint comparison | [Citation guide](citation.md) |
 | Where to find the raw TinyLlama timing samples, quality scores and digests | [Measurement files](results/README.md) |
 | Three fresh-build sessions reproduced the 64+32 result on both devices. Includes alternate prompts and how to pool the samples. | [Repeat measurements](results/repeatability/README.md) |
 | An illustrated account of how prefill and decode shaped the TinyLlama result | [Article draft](publication/article.md) |
 | The fixed-point checkpoint format, intended use and measured limits | [Hugging Face model card template](publication/huggingface/README.md) |
 | How to stage the checkpoint, model card, license and checksums for the Hub | [Publication guide](publication/README.md) |
 
-The code is Apache-2.0. Related projects supply the wide reference engine, the two-byte checkpoint format and the fixed-point trainer. [License](LICENSE) · [int-llm](https://github.com/nmicic/int-llm) · [int-llm-precision-ladder](https://github.com/nmicic/int-llm-precision-ladder) · [int-llm-q16-16](https://github.com/nmicic/int-llm-q16-16)
+[Apache License 2.0](LICENSE) · [Third-party notices](NOTICE)

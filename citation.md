@@ -1,0 +1,33 @@
+# How to cite this work
+
+## TinyLlama software and release benchmarks
+
+Mićić, Nenad (2026). *Exact fixed-point inference for language models* (version 0.1.0). Computer software. [Tagged source, 5 December 2026](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.0)
+
+```bibtex
+@misc{micic2026exactinference,
+  author       = {Mićić, Nenad},
+  title        = {Exact fixed-point inference for language models},
+  year         = {2026},
+  howpublished = {GitHub software release v0.1.0},
+  url          = {https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.0}
+}
+```
+
+## Benchmark results for 11 checkpoints
+
+The v0.1.0 tag contains the TinyLlama runner and its raw measurements. Use the report below for CPU and GPU timings or next-token agreement across TinyLlama and the ten experimental ports.
+
+Mićić, Nenad (2026). *Model support and cross-model results*. Benchmark report, revision `6447d77`. [Tables, 8 December 2026](https://github.com/nmicic/int-llm-exact-inference/blob/6447d77fa4614942f51670f527c9884ab964458d/docs/MODEL_SUPPORT.md)
+
+```bibtex
+@misc{micic2026exactbenchmarks,
+  author       = {Mićić, Nenad},
+  title        = {Model support and cross-model results},
+  year         = {2026},
+  howpublished = {int-llm-exact-inference benchmark report, revision 6447d77},
+  url          = {https://github.com/nmicic/int-llm-exact-inference/blob/6447d77fa4614942f51670f527c9884ab964458d/docs/MODEL_SUPPORT.md}
+}
+```
+
+[Nenad Mićić’s ORCID](https://orcid.org/0009-0005-6816-8621) · [Machine-readable software citation](CITATION.cff) · [Sources for the model, dataset and arithmetic methods](PROVENANCE.md)
