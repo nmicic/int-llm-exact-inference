@@ -11,19 +11,6 @@ Given the same integer checkpoint and tokens, this runtime produces identical ne
 
 [Benchmark tables](#where-the-speedup-holds) · [Validation report](RESULTS.md) · [Article draft](publication/article.md) · [How to cite](citation.md)
 
-## Related int-llm repositories
-
-| Repository | What it does |
-|---|---|
-| [int-llm](https://github.com/nmicic/int-llm) | Provides the Q16.48 C engine used as the reference for the original TinyLlama weights. |
-| [int-llm-precision-ladder](https://github.com/nmicic/int-llm-precision-ladder) | Introduced the two-byte weight format and converter used by this release. |
-| [int-llm-q16-16](https://github.com/nmicic/int-llm-q16-16) | Tests how many bits MicroGPT needs to store parameters, gradients and optimizer state during training. |
-| [int-llm-coordinate-permutation](https://github.com/nmicic/int-llm-coordinate-permutation) | Tests reversible changes to the order of tokens, neurons and attention heads in Llama checkpoints. |
-| [int-llm-sql](https://github.com/nmicic/int-llm-sql) | Reproduces integer MicroGPT inference in SQLite. |
-| [int-llm-postscript](https://github.com/nmicic/int-llm-postscript) | Reproduces integer MicroGPT inference and training in PostScript. |
-| [int-llm-brainfuck](https://github.com/nmicic/int-llm-brainfuck) | Generates Brainfuck programs that reproduce integer MicroGPT inference and training. |
-| [int-llm-viz](https://github.com/nmicic/int-llm-viz) | Shows the weights and each step of Q16.48 MicroGPT inference in a browser. |
-
 ## Where the speedup holds
 
 We timed each request ten times after warmup, one sequence at a time. The tables show the median time for the whole request. The **shorter time** is bold. Processing the prompt (prefill) gives the first prediction. Each decode step gives one more. The integer GPU engine splits its weights into bytes before timing. Both CPU engines use eight threads.
@@ -98,5 +85,18 @@ The CI workflow builds the CPU engines and checks the recorded results. [Numeric
 | An illustrated account of how prefill and decode shaped the TinyLlama result | [Article draft](publication/article.md) |
 | The fixed-point checkpoint format, intended use and measured limits | [Hugging Face model card template](publication/huggingface/README.md) |
 | How to stage the checkpoint, model card, license and checksums for the Hub | [Publication guide](publication/README.md) |
+
+## Related int-llm repositories
+
+| Repository | What it does |
+|---|---|
+| [int-llm](https://github.com/nmicic/int-llm) | Provides the Q16.48 C engine used as the reference for the original TinyLlama weights. |
+| [int-llm-precision-ladder](https://github.com/nmicic/int-llm-precision-ladder) | Introduced the two-byte weight format and converter used by this release. |
+| [int-llm-q16-16](https://github.com/nmicic/int-llm-q16-16) | Tests how many bits MicroGPT needs to store parameters, gradients and optimizer state during training. |
+| [int-llm-coordinate-permutation](https://github.com/nmicic/int-llm-coordinate-permutation) | Tests reversible changes to the order of tokens, neurons and attention heads in Llama checkpoints. |
+| [int-llm-sql](https://github.com/nmicic/int-llm-sql) | Reproduces integer MicroGPT inference in SQLite. |
+| [int-llm-postscript](https://github.com/nmicic/int-llm-postscript) | Reproduces integer MicroGPT inference and training in PostScript. |
+| [int-llm-brainfuck](https://github.com/nmicic/int-llm-brainfuck) | Generates Brainfuck programs that reproduce integer MicroGPT inference and training. |
+| [int-llm-viz](https://github.com/nmicic/int-llm-viz) | Shows the weights and each step of Q16.48 MicroGPT inference in a browser. |
 
 [Apache License 2.0](LICENSE) · [Third-party notices](NOTICE)
