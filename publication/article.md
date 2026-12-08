@@ -2,7 +2,7 @@
 
 For one 64-token prompt and 32 decode steps, a two-byte integer TinyLlama took 53.89 milliseconds on an RTX 5090. The original BF16 model took 93.30 milliseconds in PyTorch with CUDA graphs. On eight Ryzen 7 7700 cores the same comparison was 0.934 seconds against 1.818 seconds. The path that won on each machine used different instructions. Both returned the complete logit vectors of the same integer reference.
 
-![Warmed median request latency on the RTX 5090 and Ryzen 7 7700, for 64+32 and 256+8 requests](https://raw.githubusercontent.com/nmicic/int-llm-exact-inference/v0.1.0/publication/request-latency.png)
+![Warmed median request latency on the RTX 5090 and Ryzen 7 7700, for 64+32 and 256+8 requests](request-latency.png)
 
 ## Two questions hiding in the word exact
 
@@ -16,7 +16,7 @@ A long prompt lets a GPU multiply many activation vectors against the same weigh
 
 We tested three weight/state combinations, two prompt lengths and two ways to store the weight planes. Byte limbs finished prefill sooner in ten of twelve comparisons, including every streamed case. The exception was worth investigating. With Q16.48 state and a 256-token prompt, caching CRT planes saved 8–9% of prefill time and required about three times the memory. At 64 tokens with the original wide weights, cached limbs took 7.96 ms and 4.72 GB, compared with CRT's 11.72 ms and 16.32 GB. The complete wide 64+8 request took 37.24 ms for integer limbs and 26.49 ms for PyTorch BF16. [All twelve comparisons](https://github.com/nmicic/int-llm-exact-inference/blob/v0.1.0/inference/WIDTH.md)
 
-![CRT time divided by byte-limb time for twelve same-format RTX 5090 prefill comparisons. Only the two cached Q16.48 cases at 256 tokens favor CRT.](https://raw.githubusercontent.com/nmicic/int-llm-exact-inference/v0.1.0/publication/prefill-methods.png)
+![CRT time divided by byte-limb time for twelve same-format RTX 5090 prefill comparisons. Only the two cached Q16.48 cases at 256 tokens favor CRT.](prefill-methods.png)
 
 The two-byte model that leads the request table uses two weight bytes and four activation bytes. One stacked INT8 GEMM computes all eight partial products. The original wide weights can also be represented losslessly using a grid for each row and a sparse correction for roughly 0.9% of its entries. That retains every original wide projection value. [Implementations](https://github.com/nmicic/int-llm-exact-inference/blob/v0.1.0/RESULTS.md)
 
