@@ -1,5 +1,20 @@
 # How to cite this work
 
+## Current software release
+
+Mićić, Nenad (2026). *Exact fixed-point inference for language models* (version 0.1.1). Computer software. [Tagged source](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1) · [Citation metadata](CITATION.cff)
+
+```bibtex
+@misc{micic2026exactinference011,
+  author       = {Mićić, Nenad},
+  title        = {{Exact fixed-point inference for language models}},
+  year         = {2026},
+  version      = {0.1.1},
+  howpublished = {Computer software},
+  url          = {https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1}
+}
+```
+
 ## TinyLlama software and release benchmarks
 
 Mićić, Nenad (2026). *Exact fixed-point inference for language models* (version 0.1.0). Computer software. [Tagged source, 5 December 2026](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.0)
