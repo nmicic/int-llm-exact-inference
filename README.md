@@ -91,6 +91,8 @@ The CI workflow builds the CPU engines and checks the recorded results. [Numeric
 | Repository | What it does |
 |---|---|
 | [int-llm](https://github.com/nmicic/int-llm) | Provides the Q16.48 C engine used as the reference for the original TinyLlama weights. |
+| [int-llm-finetune](https://github.com/nmicic/int-llm-finetune) | Compares fixed-point and floating-point fine-tuning on ten pretrained checkpoints. The Phi-3-mini run trained one feed-forward layer with 75.5 million weights in a 3.82B-parameter model. [Phi-3 measurements](https://github.com/nmicic/int-llm-finetune/blob/b3fd3bd31f48e1ba0ab5e4b195fa41cbf2f9ac85/results/large-model/summary.md) |
+| [int-llm-verilog](https://github.com/nmicic/int-llm-verilog) | A physical ULX3S FPGA reproduced all 417 bytes of MicroGPT inference output. In RTL simulation, training matched the quantized C reference after 32 optimizer steps. [Board captures](https://github.com/nmicic/int-llm-verilog/blob/55cfc6f24e0b4fbafa9a50e58d9c864861294169/docs/hardware/ulx3s-12f/README.md) |
 | [int-llm-precision-ladder](https://github.com/nmicic/int-llm-precision-ladder) | Introduced the two-byte weight format and converter used by this release. |
 | [int-llm-q16-16](https://github.com/nmicic/int-llm-q16-16) | Tests how many bits MicroGPT needs to store parameters, gradients and optimizer state during training. |
 | [int-llm-coordinate-permutation](https://github.com/nmicic/int-llm-coordinate-permutation) | Tests reversible changes to the order of tokens, neurons and attention heads in Llama checkpoints. |
