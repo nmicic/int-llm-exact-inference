@@ -9,7 +9,7 @@ Given the same integer checkpoint and tokens, this runtime produces identical ne
 
 **This release ships the TinyLlama-1.1B-Chat runner.** For a 64-token prompt followed by 32 decode steps, PyTorch BF16 took **1.73× as long on an RTX 5090** and **1.95× as long on a Ryzen 7 7700**. Experimental ports of SmolLM2, LLM-jp, Qwen2.5 (0.5B and 7B), Qwen3, OLMo and Phi-3 Mini bring the total to **11 checkpoints across five architectures**. All eleven matched their integer reference on both devices. Integer was faster at generating tokens after a 64-token prompt. PyTorch BF16 processed long prompts faster on the GPU.
 
-[Benchmark tables](#where-the-speedup-holds) · [Validation report](RESULTS.md) · [Article draft](publication/article.md) · [How to cite](citation.md)
+[Benchmark tables](#where-the-speedup-holds) · [Validation report](RESULTS.md) · [Article draft](publication/article.md) · [How to cite](citation.md) · [All versions on Zenodo](https://doi.org/10.5281/zenodo.25017343)
 
 ## Where the speedup holds
 
