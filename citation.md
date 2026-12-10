@@ -2,7 +2,7 @@
 
 ## Current software release
 
-Mićić, Nenad (2026). *Exact fixed-point inference for language models* (version 0.1.1). Computer software. <https://github.com/nmicic/int-llm-exact-inference> · <https://doi.org/10.5281/zenodo.25017344>
+Mićić, Nenad (2026). *Exact fixed-point inference for language models* (version 0.1.1). Computer software. <https://github.com/nmicic/int-llm-exact-inference> · [Doi](https://doi.org/10.5281/zenodo.25017344)
 
 [Tagged source](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1) · [Citation metadata](CITATION.cff)
 
