@@ -2,14 +2,14 @@
 
 ## Current software release
 
-Mićić, Nenad (2026). *Exact fixed-point inference for language models* (version 0.1.1). Computer software. <https://github.com/nmicic/int-llm-exact-inference> · [Doi](https://doi.org/10.5281/zenodo.25017344)
+Mićić, Nenad (2026). *Exact fixed-point inference for language models (int-llm-exact-inference)* (version 0.1.1). Computer software. <https://github.com/nmicic/int-llm-exact-inference> · [Doi](https://doi.org/10.5281/zenodo.25017344)
 
 [Tagged source](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1) · [Citation metadata](CITATION.cff)
 
 ```bibtex
 @misc{micic2026exactinference011,
   author       = {Mićić, Nenad},
-  title        = {{Exact fixed-point inference for language models}},
+  title        = {{Exact fixed-point inference for language models (int-llm-exact-inference)}},
   year         = {2026},
   version      = {0.1.1},
   howpublished = {Computer software. https://github.com/nmicic/int-llm-exact-inference},
@@ -20,14 +20,14 @@ Mićić, Nenad (2026). *Exact fixed-point inference for language models* (versio
 
 ## TinyLlama software and release benchmarks
 
-Mićić, Nenad (2026). *Exact fixed-point inference for language models* (version 0.1.0). Computer software. <https://github.com/nmicic/int-llm-exact-inference>
+Mićić, Nenad (2026). *Exact fixed-point inference for language models (int-llm-exact-inference)* (version 0.1.0). Computer software. <https://github.com/nmicic/int-llm-exact-inference>
 
 [Tagged source, 5 December 2026](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.0)
 
 ```bibtex
 @misc{micic2026exactinference,
   author       = {Mićić, Nenad},
-  title        = {Exact fixed-point inference for language models},
+  title        = {Exact fixed-point inference for language models (int-llm-exact-inference)},
   year         = {2026},
   howpublished = {GitHub software release v0.1.0. https://github.com/nmicic/int-llm-exact-inference},
   url          = {https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.0}

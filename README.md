@@ -1,4 +1,4 @@
-# Exact fixed-point inference for language models
+# Exact fixed-point inference for language models (int-llm-exact-inference)
 
 **Author:** Nenad Micic, Belgium — [LinkedIn](https://be.linkedin.com/in/nenadmicic)
 · [ORCID 0009-0005-6816-8621](https://orcid.org/0009-0005-6816-8621)

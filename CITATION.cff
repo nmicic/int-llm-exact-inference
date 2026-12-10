@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Please include https://github.com/nmicic/int-llm-exact-inference when citing this inference software or its benchmarks."
 type: software
-title: "Exact fixed-point inference for language models"
+title: "Exact fixed-point inference for language models (int-llm-exact-inference)"
 repository-code: "https://github.com/nmicic/int-llm-exact-inference"
 url: "https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1"
 authors:
