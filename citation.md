@@ -2,7 +2,9 @@
 
 ## Current software release
 
-Mićić, Nenad (2026). *Exact fixed-point inference for language models* (version 0.1.1). Computer software. [Version DOI](https://doi.org/10.5281/zenodo.25017344) · [Tagged source](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1) · [Citation metadata](CITATION.cff)
+Mićić, Nenad (2026). *Exact fixed-point inference for language models* (version 0.1.1). Computer software. <https://github.com/nmicic/int-llm-exact-inference> · <https://doi.org/10.5281/zenodo.25017344>
+
+[Tagged source](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1) · [Citation metadata](CITATION.cff)
 
 ```bibtex
 @misc{micic2026exactinference011,
@@ -10,22 +12,24 @@ Mićić, Nenad (2026). *Exact fixed-point inference for language models* (versio
   title        = {{Exact fixed-point inference for language models}},
   year         = {2026},
   version      = {0.1.1},
-  doi          = {10.5281/zenodo.25017344},
-  howpublished = {Computer software},
-  url          = {https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1}
+  howpublished = {Computer software. https://github.com/nmicic/int-llm-exact-inference},
+  url          = {https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1},
+  doi          = {10.5281/zenodo.25017344}
 }
 ```
 
 ## TinyLlama software and release benchmarks
 
-Mićić, Nenad (2026). *Exact fixed-point inference for language models* (version 0.1.0). Computer software. [Tagged source, 5 December 2026](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.0)
+Mićić, Nenad (2026). *Exact fixed-point inference for language models* (version 0.1.0). Computer software. <https://github.com/nmicic/int-llm-exact-inference>
+
+[Tagged source, 5 December 2026](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.0)
 
 ```bibtex
 @misc{micic2026exactinference,
   author       = {Mićić, Nenad},
   title        = {Exact fixed-point inference for language models},
   year         = {2026},
-  howpublished = {GitHub software release v0.1.0},
+  howpublished = {GitHub software release v0.1.0. https://github.com/nmicic/int-llm-exact-inference},
   url          = {https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.0}
 }
 ```
@@ -34,14 +38,16 @@ Mićić, Nenad (2026). *Exact fixed-point inference for language models* (versio
 
 The v0.1.0 tag contains the TinyLlama runner and its raw measurements. Use the report below for CPU and GPU timings or next-token agreement across TinyLlama and the ten experimental ports.
 
-Mićić, Nenad (2026). *Model support and cross-model results*. Benchmark report, revision `6447d77`. [Tables, 8 December 2026](https://github.com/nmicic/int-llm-exact-inference/blob/6447d77fa4614942f51670f527c9884ab964458d/docs/MODEL_SUPPORT.md)
+Mićić, Nenad (2026). *Model support and cross-model results*. Benchmark report, revision `6447d77`. <https://github.com/nmicic/int-llm-exact-inference>
+
+[Tables, 8 December 2026](https://github.com/nmicic/int-llm-exact-inference/blob/6447d77fa4614942f51670f527c9884ab964458d/docs/MODEL_SUPPORT.md)
 
 ```bibtex
 @misc{micic2026exactbenchmarks,
   author       = {Mićić, Nenad},
   title        = {Model support and cross-model results},
   year         = {2026},
-  howpublished = {int-llm-exact-inference benchmark report, revision 6447d77},
+  howpublished = {int-llm-exact-inference benchmark report, revision 6447d77. https://github.com/nmicic/int-llm-exact-inference},
   url          = {https://github.com/nmicic/int-llm-exact-inference/blob/6447d77fa4614942f51670f527c9884ab964458d/docs/MODEL_SUPPORT.md}
 }
 ```

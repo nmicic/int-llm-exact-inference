@@ -1,7 +1,9 @@
 cff-version: 1.2.0
-message: "If you use this inference software or its benchmarks, please cite this release."
+message: "Please include https://github.com/nmicic/int-llm-exact-inference when citing this inference software or its benchmarks."
 type: software
 title: "Exact fixed-point inference for language models"
+repository-code: "https://github.com/nmicic/int-llm-exact-inference"
+url: "https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1"
 authors:
   - family-names: "Mićić"
     given-names: "Nenad"
@@ -9,8 +11,6 @@ authors:
 version: "0.1.1"
 date-released: "2026-12-09"
 doi: "10.5281/zenodo.25017344"
-repository-code: "https://github.com/nmicic/int-llm-exact-inference"
-url: "https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1"
 license: Apache-2.0
 abstract: >-
   The release includes the fixed-point TinyLlama-1.1B runner for CPU and CUDA,
