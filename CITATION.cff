@@ -9,6 +9,8 @@ authors:
     given-names: "Nenad"
     orcid: "https://orcid.org/0009-0005-6816-8621"
 version: "0.1.2"
+date-released: "2026-12-14"
+doi: "10.5281/zenodo.25172497"
 license: Apache-2.0
 abstract: >-
   The release includes the fixed-point TinyLlama-1.1B runner for CPU and CUDA,
