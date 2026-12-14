@@ -1,0 +1,1523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch ambiguity disappear | INT8 and the Chinese remainder theorem</title>
+<meta name="description" content="Recover an exact integer dot product from small remainders. Try the worked example or supply your own weights and activations.">
+<!--
+  int-llm-exact-inference / viz/index.html — "Watch ambiguity disappear"
+  Copyright 2026 Nenad Mićić
+  SPDX-License-Identifier: Apache-2.0
+
+  Self-contained offline page. It embeds no checkpoint and no trace: the
+  subject is one small integer dot product, computed three ways in exact
+  BigInt arithmetic (a direct wide sum, INT8 residue channels joined by
+  the Chinese Remainder Theorem, and a textbook CRT formula) and asserted
+  equal. Floating point is used only for display geometry (pixel
+  positions, bar lengths); those code sites are marked "display-only".
+-->
+<style>
+/* ---- theme: design tokens and base components taken from int-llm-viz
+   (web/shared/theme.css, same author and license), so the pages share one dialect ---- */
+/*
+ * Copyright 2026 Nenad Mićić
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * theme.css — shared design tokens and base components for the
+ * int-llm-viz pages. Dark instrument-panel dialect adopted from
+ * the author's four-square-balance / three-square-balance viewers.
+ *
+ * Color grammar (validated against surface #0b0e14 for CVD separation
+ * and WCAG contrast; see README "Design notes"):
+ *   diverging (signed weights):  --neg #4dabf7  <- neutral gray -> --pos #ffa94d
+ *   sequential (0..1 magnitude): surface -> --gold #ffd166 (amber ramp)
+ *   categorical heads (fixed order): --h0..--h3
+ *   categorical vector families (fixed order): --fam-wte/--fam-lmh/--fam-wpe
+ *   status (badges only): --good / --bad
+ */
+:root {
+  --bg: #0b0e14;
+  --panel: #11151f;
+  --panel2: #161b28;
+  --line: #262c3a;
+  --ink: #cdd6f4;
+  --dim: #a1a9c1;
+  --accent: #3b5bdb;
+  --good: #40c057;
+  --bad: #fa5252;
+  --gold: #ffd166;
+  --neg: #4dabf7;
+  --pos: #ffa94d;
+  --h0: #fa5252;
+  --h1: #fab005;
+  --h2: #38d9a9;
+  --h3: #4dabf7;
+  --fam-wte: #74c0fc;
+  --fam-lmh: #f783ac;
+  --fam-wpe: #ffd43b;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --serif: Georgia, "Times New Roman", serif;
+}
+
+* { box-sizing: border-box; }
+
+/* -------- narrow-width safety --------
+ * The pages are full of long unbreakable tokens (48-digit exact
+ * decimals, sha-256 hashes, two's-complement hex). overflow-wrap:
+ * anywhere lets those break as a last resort instead of forcing
+ * body-level horizontal scroll at narrow widths; spaces remain the
+ * preferred break points, so prose is unaffected. min-width: 0 lets
+ * flex/grid children shrink to fit instead of widening the page. */
+* { min-width: 0; }
+body { overflow-wrap: anywhere; }
+pre { overflow-x: auto; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+main { max-width: 1320px; margin: 0 auto; padding: 16px; }
+
+h1 {
+  font: italic 400 26px/1.25 var(--serif);
+  margin: 8px 0 2px;
+}
+h1 .plain { font-style: normal; }
+h2 { font-size: 17px; margin: 18px 0 6px; }
+h3 { font-size: 14px; margin: 12px 0 4px; color: var(--dim); }
+
+p { max-width: 72ch; }
+a { color: var(--neg); }
+a:hover { color: var(--gold); }
+
+.sub { color: var(--dim); font-size: 13px; margin: 2px 0 10px; }
+
+.eq, code, kbd, .mono { font-family: var(--mono); font-size: 0.92em; }
+
+kbd {
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--panel2);
+  padding: 0 5px;
+  font-size: 11px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* -------- controls -------- */
+button, select, input[type="text"], input[type="number"] {
+  font: 13px var(--mono);
+  color: var(--ink);
+  background: #1e2330;
+  border: 1px solid #313646;
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--dim); }
+button.on, button.primary, button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+input[type="range"] { accent-color: var(--accent); }
+
+/* keyboard accessibility: an unmistakable focus ring */
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+/* -------- badges -------- */
+.badge {
+  display: inline-block;
+  font: 11px var(--mono);
+  border-radius: 999px;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  color: var(--dim);
+}
+.badge.pass { color: #8ce99a; background: #143222; border-color: #2b6b43; }
+.badge.fail { color: #ffa8a8; background: #3a1420; border-color: #7a2b3b; }
+.badge.info { color: #d0bcff; background: #2b2150; border-color: #4c3f82; }
+
+/* -------- legend -------- */
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--dim); }
+.legend .sw {
+  display: inline-block; width: 10px; height: 10px;
+  border-radius: 3px; margin-right: 5px; vertical-align: -1px;
+}
+
+/* -------- tooltip -------- */
+.tip {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  background: rgba(9, 13, 21, 0.95);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font: 11px/1.5 var(--mono);
+  color: var(--ink);
+  max-width: 420px;
+  display: none;
+  overflow-wrap: break-word;
+}
+.tip .k { color: var(--dim); }
+
+/* -------- help overlay -------- */
+.help-overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(5, 7, 11, 0.8);
+  display: none;
+  align-items: flex-start; justify-content: center;
+  padding: 40px 16px;
+}
+.help-overlay.open { display: flex; }
+.help-box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  max-width: 640px; max-height: 85vh; overflow: auto;
+  padding: 18px 22px;
+}
+.help-box h2 { margin-top: 4px; }
+
+/* top navigation strip shared by all pages */
+.topnav {
+  display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;
+  font-size: 13px; padding: 8px 0 0;
+}
+
+footer {
+  color: var(--dim); font-size: 12px;
+  margin: 26px 0 14px; border-top: 1px solid var(--line); padding-top: 10px;
+}
+
+@media (max-width: 900px) {
+  main { padding: 10px; }
+  h1 { font-size: 21px; }
+}
+
+/* ---------------- page-specific ---------------- */
+.badgerow { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+h1 { margin-top: 10px; }
+.lede { max-width: 76ch; color: var(--ink); margin: 6px 0 4px; }
+.card > h2:first-child { margin-top: 2px; }
+
+.ctl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.ctl .grp { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ctl .lbl, .inputs .lbl { font: 11px var(--mono); color: var(--dim); }
+.stagectl { margin-top: 12px; }
+.seg { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.seg button, #btnAdd { padding: 6px 12px; }
+.seg button { min-width: 36px; }
+.inputs { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px 12px; align-items: end; margin-top: 10px; }
+.inputs label { display: flex; flex-direction: column; gap: 3px; }
+.inputs input[type="text"] { width: 100%; padding: 7px 10px; }
+.inputs input[aria-invalid="true"] { border-color: var(--bad); }
+.inputs button { padding: 7px 12px; }
+@media (max-width: 700px) { .inputs { grid-template-columns: 1fr; } }
+.inmsg { font: 11px/1.5 var(--mono); color: var(--dim); margin: 6px 0 0; min-height: 17px; max-width: none;
+  overflow-wrap: break-word; }
+.inmsg.bad { color: #ffa8a8; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* numbers of 16 digits and more may wrap after a comma (see softBreaks) */
+main.long table.st td { white-space: normal; }
+main.long table.st td:first-child { min-width: 9ch; }
+.tip { max-width: min(420px, calc(100vw - 16px)); }
+.callout { font: 12px/1.6 var(--mono); color: var(--gold); background: #201b0e;
+  border: 1px solid #4d431f; border-radius: 8px; padding: 6px 9px; margin: 10px 0 0;
+  max-width: none; min-height: 34px; overflow-wrap: break-word; }
+
+.kvline { font: 12px/1.8 var(--mono); overflow-wrap: break-word;
+  display: grid; grid-template-columns: 12ch 1fr; column-gap: 6px; }
+.kvline .k, .recon .k { color: var(--dim); }
+.smallnote { font-size: 12px; color: var(--dim); max-width: 80ch; margin: 4px 0 8px; }
+.nw { white-space: nowrap; }
+
+/* candidate strips: one row per stage, one shared axis below */
+.stage { margin: 9px 0 0; }
+.stage .cap { display: flex; gap: 4px 10px; align-items: baseline; flex-wrap: wrap;
+  font: 11px/1.5 var(--mono); }
+.stage .cap .what { color: var(--ink); }
+.stage .cap .how { color: var(--dim); }
+.stage .cap .cnt { margin-left: auto; color: var(--ink); }
+.stage.cur .cap .what::before { content: "▸ "; color: var(--gold); }
+.stage.future { opacity: 0.38; }
+canvas.strip { display: block; width: 100%; height: 30px; touch-action: pan-y; }
+canvas.axis { display: block; width: 100%; height: 36px; margin-top: 3px; }
+.legend { margin-top: 6px; }
+.legend .sw.tick { width: 2px; border-radius: 0; background: rgba(205, 214, 244, 0.7); }
+.legend .sw.band { background: rgba(205, 214, 244, 0.5); }
+.legend .sw.sum { width: 2px; border-radius: 0; background: var(--gold); }
+.inspect { font: 11px/1.65 var(--mono); color: var(--ink); background: var(--panel2);
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; margin-top: 10px;
+  overflow-wrap: break-word; }
+.inspect .k { color: var(--dim); }
+.cands { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.cands span { border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; color: var(--dim); }
+.cands span.s { border-color: var(--gold); color: var(--ink); }
+
+/* residue channels */
+.chgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 10px; }
+.chan { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.chan.off { opacity: 0.45; }
+.chan .hdr { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.chan .hdr b { font: 13px var(--mono); }
+.chip { font: 10px var(--mono); border-radius: 999px; padding: 1px 8px;
+  border: 1px solid var(--line); color: var(--dim); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+table.prod { border-collapse: collapse; width: 100%; font: 11px/1.75 var(--mono); }
+table.prod th { text-align: right; color: var(--dim); font-weight: 400; padding: 0 0 2px 8px;
+  white-space: nowrap; overflow-wrap: normal; }
+table.prod td { text-align: right; padding: 0 0 0 8px; white-space: nowrap; }
+table.prod th:first-child, table.prod td:first-child { text-align: left; padding-left: 0; color: var(--dim); }
+table.prod tfoot td { border-top: 1px solid var(--line); }
+table.prod .num { display: inline-block; min-width: 4ch; text-align: right; }
+/* INT8 gauge: a value's place on the -128..127 range (display-only) */
+.g8 { position: relative; display: inline-block; width: 44px; height: 8px; margin-right: 6px;
+  vertical-align: middle; background: var(--bg); border-radius: 2px; }
+.g8::before { content: ""; position: absolute; left: 50%; top: -1px; bottom: -1px; width: 1px; background: var(--line); }
+.g8 i { position: absolute; top: 1px; bottom: 1px; border-radius: 2px; }
+
+.recon { font: 12px/1.9 var(--mono); overflow-wrap: break-word; }
+.recon .step { padding: 3px 0; border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: 8ch 1fr; column-gap: 6px; }
+.recon .step:first-child { border-top: 0; }
+.recon .res { color: var(--ink); }
+
+table.st { border-collapse: collapse; font: 12px var(--mono); width: 100%; max-width: 760px; }
+table.st th { text-align: right; color: var(--dim); font-weight: 400; padding: 2px 0 2px 12px;
+  overflow-wrap: normal; vertical-align: bottom; }
+table.st td { text-align: right; padding: 3px 0 3px 12px; border-top: 1px solid var(--line); white-space: nowrap; }
+table.st td:first-child { white-space: normal; overflow-wrap: normal; }
+table.st th:first-child, table.st td:first-child { text-align: left; padding-left: 0; }
+table.st tr.cur td:first-child::before { content: "▸ "; color: var(--gold); }
+
+ul.tight { margin: 6px 0; padding-left: 20px; max-width: 86ch; }
+ul.tight li { margin: 4px 0; }
+.tip .v { font-size: 13px; color: var(--ink); }
+.helpkeys td { padding: 2px 10px 2px 0; vertical-align: top; }
+.helpkeys { border-collapse: collapse; }
+
+@media (max-width: 440px) {
+  table.st td { white-space: normal; }
+  .chgrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 370px) {
+  .g8 { display: none; }
+  .kvline, .recon .step { grid-template-columns: 1fr; }
+  table.st { font-size: 11px; }
+  table.st th, table.st td { padding-left: 5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage, .chan { transition: opacity 0.2s ease; }
+}
+</style>
+</head>
+<body>
+<main>
+  <nav class="topnav" aria-label="site">
+    <a href="https://github.com/nmicic/int-llm-exact-inference">int-llm-exact-inference</a>
+    <a href="https://github.com/nmicic/int-llm-exact-inference/blob/main/docs/int8-crt.md">Read the article</a>
+    <a href="https://github.com/nmicic/int-llm-exact-inference/raw/main/docs/int8-crt.pdf">PDF</a>
+    <span class="badgerow">
+      <span id="selfcheck" class="badge info" role="status">self-check: running…</span>
+      <button id="helpbtn" aria-haspopup="dialog" title="help (?)">? help</button>
+    </span>
+  </nav>
+
+  <h1>Watch ambiguity disappear <span class="plain">— INT8 residues, one exact wide sum</span></h1>
+  <p class="lede">Each INT8 dot product gives one remainder. Add the channels one at a time
+  to see how the Chinese remainder theorem (CRT) recovers the full integer sum.</p>
+  <noscript>Enable JavaScript to run the interactive example, or use the worked example in the article above.</noscript>
+
+  <section class="card" aria-label="controls">
+    <div class="ctl">
+      <span class="grp">
+        <label class="lbl" for="exsel">example</label>
+        <select id="exsel"></select>
+      </span>
+    </div>
+    <div class="inputs">
+      <label><span class="lbl">weights w</span>
+        <input type="text" id="inw" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+               enterkeyhint="go" aria-describedby="inmsg"></label>
+      <label><span class="lbl">activations x</span>
+        <input type="text" id="inx" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+               enterkeyhint="go" aria-describedby="inmsg"></label>
+      <button id="btnApply">use these numbers</button>
+    </div>
+    <p class="inmsg" id="inmsg"></p>
+    <p class="sr" id="inalert" role="alert"></p>
+    <div class="ctl stagectl">
+      <span class="grp">
+        <span class="lbl" id="stagelbl">channels included</span>
+        <span class="seg" id="stagebtns" role="group" aria-labelledby="stagelbl"></span>
+        <button id="btnAdd" class="primary"></button>
+      </span>
+      <span class="grp">
+        <span class="lbl" id="zoomlbl">axis</span>
+        <span class="seg" id="zoombtns" role="group" aria-labelledby="zoomlbl"></span>
+      </span>
+    </div>
+    <p class="callout" id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card" aria-label="candidates">
+    <h2>Which integers are still possible?</h2>
+    <p class="smallnote">Each row keeps every integer of the allowed interval
+    <span class="mono nw">[−B, B]</span> that agrees with the remainders included so far.
+    <span class="mono">S</span> is the true sum; both are worked out in the next card. Rows
+    share the axis below. Hover or touch a row for the exact integer nearest the pointer.</p>
+    <div id="strips"></div>
+    <canvas class="axis" id="axis" aria-hidden="true"></canvas>
+    <div class="legend" aria-label="legend">
+      <span><span class="sw tick"></span>one candidate</span>
+      <span><span class="sw band"></span>candidates less than three pixels apart (brighter = denser)</span>
+      <span><span class="sw sum"></span>the true sum S</span>
+    </div>
+    <div class="inspect" id="candlist" aria-label="candidates at this stage"></div>
+  </section>
+
+  <section class="card" aria-label="the calculation">
+    <h2>The sum we want, and its bound</h2>
+    <div class="kvline" id="vw"></div>
+    <div class="kvline" id="vx"></div>
+    <div class="kvline" id="vs"></div>
+    <div class="kvline" id="vb"></div>
+    <div class="kvline" id="vm"></div>
+  </section>
+
+  <section class="card" aria-label="residue channels">
+    <h2>How each remainder is computed</h2>
+    <p class="smallnote">Every weight and activation is replaced by a small signed integer
+    with the same remainder. The browser uses BigInt to simulate INT8 inputs and INT32 sums.
+    The bars show where each input falls between −128 and 127.
+    A zero residue means the original value is a multiple of the modulus, including zero.</p>
+    <div class="chgrid" id="chgrid"></div>
+  </section>
+
+  <section class="card" aria-label="reconstruction">
+    <h2>Joining the remainders</h2>
+    <p class="smallnote">After each channel, <span class="mono">r</span> is the one value in
+    <span class="mono">[0, P)</span> that agrees with every remainder so far. The step is
+    <span class="mono nw">t = ((a − r) · P⁻¹) mod m</span>, then
+    <span class="mono nw">r ← r + P·t</span> and <span class="mono nw">P ← P·m</span>.</p>
+    <div class="recon" id="recon"></div>
+  </section>
+
+  <section class="card" aria-label="stage table">
+    <h2>The same stages as a table</h2>
+    <p class="smallnote" id="stnote"></p>
+    <table class="st" aria-label="candidates per stage">
+      <thead><tr><th>channels included</th><th>combined modulus</th><th>candidates</th></tr></thead>
+      <tbody id="stagerows"></tbody>
+    </table>
+  </section>
+
+  <section class="card" aria-label="exactness contract">
+    <h2>What is exact here</h2>
+    <ul class="tight">
+      <li><b>The arithmetic uses BigInt.</b> Remainders, products, channel sums, modular
+      inverses, joins and candidate counts never pass through floating point.</li>
+      <li><b>Three routes must agree.</b> On load the page asserts that the residue route,
+      a textbook CRT formula and the direct wide sum give the same integer, for the
+      examples here and for 200 generated vectors. The header badge shows the result;
+      the same checks run without a DOM under Node.</li>
+      <li><b>Limits are asserted, not assumed.</b> Every encoded input lies in −128…127,
+      and <span class="mono">K·128²</span> fits INT32 for each channel.</li>
+      <li><b>The moduli follow the planner rule</b> in
+      <a href="https://github.com/nmicic/int-llm-exact-inference/blob/4c6b7710e7fa855bd2f88cac9532565e5479172c/src/spike.hpp#L118">src/spike.hpp</a>.
+      Try 256, 255, 254… and keep each number coprime to the
+      product so far, until the product exceeds <span class="mono">2B</span>. The bound here
+      comes from the example's own inputs; the engine's deployment plan bounds each matrix
+      by its largest row sum and the full activation range.</li>
+      <li><b>Typed-in numbers go straight to BigInt.</b> Each vector takes up to 16 signed
+      64-bit integers. A range whose signed window or combined modulus would pass 128 bits
+      is refused, as in the engine, so no case here uses more than 16 channels. The engine
+      may also remove a power of two shared by a whole weight matrix before planning; this
+      page, like the article's example, leaves it in.</li>
+      <li><b>Display geometry is labeled.</b> Pixel positions and bar lengths use float64
+      and are marked display-only in the source.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div>Runs offline in your browser · Apache-2.0 · Copyright 2026 Nenad Mićić ·
+    <a href="https://orcid.org/0009-0005-6816-8621">ORCID</a> ·
+    <a href="https://doi.org/10.5281/zenodo.25017343">Software archive</a></div>
+  </footer>
+</main>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<div class="help-overlay" id="help" role="dialog" aria-modal="true" aria-label="help">
+  <div class="help-box" id="helpBox" tabindex="-1">
+    <h2>Help</h2>
+    <p>The page follows one integer dot product. A residue channel computes it with INT8
+    inputs and keeps only the remainder for one modulus. One remainder fits many integers;
+    several remainders for coprime moduli, together with a bound on the answer, fit one.</p>
+    <h3>Keyboard</h3>
+    <table class="helpkeys">
+      <tr><td><kbd>→</kbd> <kbd>←</kbd></td><td>include one more channel, or one fewer</td></tr>
+      <tr><td><kbd>0</kbd> … <kbd>9</kbd></td><td>include that many channels</td></tr>
+      <tr><td><kbd>z</kbd></td><td>cycle the axis: whole interval, S ± 2,048, S ± 40</td></tr>
+      <tr><td><kbd>?</kbd></td><td>toggle this help · <kbd>Esc</kbd> close</td></tr>
+    </table>
+    <h3>Reading the rows</h3>
+    <p>A thin line is one candidate integer. A band means candidates are less than three
+    pixels apart at this scale. Zoom in to separate them. The gold line is
+    the true sum, which stays among the candidates at every stage.</p>
+    <h3>Deep links</h3>
+    <p>Copy the address to share the current step. The part after the # includes the
+    selected example and any numbers you entered. For example,
+    <span class="mono">#ex=article&amp;n=2&amp;zoom=1</span> selects two channels, and
+    <span class="mono">#ex=custom&amp;w=3,-4&amp;x=5,6</span> supplies two vectors.</p>
+    <h3>Your own numbers</h3>
+    <p>Type integers into the two boxes, separated by commas or spaces, and press
+    <kbd>Enter</kbd>. Each vector takes up to 16 signed 64-bit integers. The page refuses a
+    range whose signed window or combined modulus would pass 128 bits, as the engine does;
+    the widest range it accepts needs 16 channels.</p>
+    <p><button id="helpclose">close</button></p>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ====================== exact kernel: BigInt only, no DOM ====================== */
+const INT8_LO = -128n, INT8_HI = 127n, INT32_MAX = 2147483647n;
+/* Limits for typed-in numbers, mirroring the engine: operands are signed
+ * 64-bit integers; the signed window 2B and the combined modulus stay
+ * within 128 bits. */
+const INT64_LO = -(1n << 63n), INT64_HI = (1n << 63n) - 1n;
+const WINDOW_MAX = (1n << 128n) - 1n;
+const MAX_K = 16;
+
+const absB = (a) => (a < 0n ? -a : a);
+
+function gcdB(a, b) {
+  a = absB(a); b = absB(b);
+  while (b !== 0n) { const t = a % b; a = b; b = t; }
+  return a;
+}
+
+/* Mathematical remainder, 0 <= r < m, for either sign of a. */
+function modB(a, m) { const r = a % m; return r < 0n ? r + m : r; }
+
+/* Floor and ceiling division for either sign (BigInt "/" truncates). */
+function floorDiv(a, b) {
+  const q = a / b;
+  return (a % b !== 0n && (a < 0n) !== (b < 0n)) ? q - 1n : q;
+}
+function ceilDiv(a, b) { return -floorDiv(-a, b); }
+
+/* Centered residue: the small signed representative of v modulo m. */
+function centered(v, m) {
+  const r = modB(v, m);
+  return r >= (m + 1n) / 2n ? r - m : r;
+}
+
+/* Modular inverse by the extended Euclidean algorithm. */
+function invMod(a, m) {
+  let r0 = modB(a, m), r1 = m, s0 = 1n, s1 = 0n;
+  while (r1 !== 0n) {
+    const q = r0 / r1;
+    [r0, r1] = [r1, r0 - q * r1];
+    [s0, s1] = [s1, s0 - q * s1];
+  }
+  if (r0 !== 1n) throw new Error("no modular inverse: the operands share a factor");
+  return modB(s0, m);
+}
+
+/* The reference: the wide sum, computed directly. */
+function dotDirect(w, x) {
+  let s = 0n;
+  for (let j = 0; j < w.length; j++) s += w[j] * x[j];
+  return s;
+}
+
+/* The teaching bound: |S| <= (sum |w_j|) * max |x_j|. */
+function sumBound(w, x) {
+  let l1 = 0n, xmax = 0n;
+  for (const v of w) l1 += absB(v);
+  for (const v of x) if (absB(v) > xmax) xmax = absB(v);
+  return l1 * xmax;
+}
+
+/* Largest-first planner: walk m = 256, 255, ... and take each candidate that
+ * is coprime to the product so far, until the product exceeds 2B. */
+function planModuli(B) {
+  const need = 2n * B;
+  if (need > WINDOW_MAX) throw new Error("the signed window 2B exceeds 128 bits, the engine's limit");
+  const moduli = [];
+  let product = 1n;
+  for (let m = 256n; m >= 2n && product <= need; m--) {
+    if (gcdB(product, m) !== 1n) continue;
+    if (product > WINDOW_MAX / m)
+      throw new Error("the range needs a " + ordinal(BigInt(moduli.length + 1)) +
+        " channel, and the combined modulus would then pass 128 bits, the engine's limit");
+    moduli.push(m);
+    product *= m;
+  }
+  if (product <= need) throw new Error("the range needs more moduli than INT8 offers");
+  return { moduli, product };
+}
+
+/* One residue channel: INT8 inputs, a wider sum, one remainder. */
+function channel(w, x, m) {
+  const w8 = w.map((v) => centered(v, m));
+  const x8 = x.map((v) => centered(v, m));
+  const products = w8.map((a, j) => a * x8[j]);
+  let dot = 0n;
+  for (const p of products) dot += p;
+  return { m, w8, x8, products, dot, residue: modB(dot, m) };
+}
+
+/* Incremental join. After each channel, r is the one value in [0, P) that
+ * agrees with every remainder so far. */
+function joinChannels(channels) {
+  let r = 0n, P = 1n;
+  const steps = [];
+  for (const c of channels) {
+    const pm = modB(P, c.m);
+    const inv = invMod(pm, c.m);
+    const t = modB((c.residue - r) * inv, c.m);
+    r = r + P * t;
+    P = P * c.m;
+    steps.push({ m: c.m, a: c.residue, pm, inv, t, r, P });
+  }
+  return { r, P, steps };
+}
+
+/* Map the final residue class to the signed answer. */
+function toSigned(r, P) { return r > P / 2n ? r - P : r; }
+
+/* Textbook CRT, independent of the recurrence above. */
+function crtTextbook(channels) {
+  let M = 1n;
+  for (const c of channels) M *= c.m;
+  let s = 0n;
+  for (const c of channels) {
+    const Mi = M / c.m;
+    s += c.residue * Mi * invMod(Mi, c.m);
+  }
+  return { r: modB(s, M), P: M };
+}
+
+/* Apply the F12 projection rule only to inputs that fit this model profile. */
+function projectionOutput(m) {
+  if (m.w.some(v => v < -32768n || v > 32767n) ||
+      m.x.some(v => v < -2147483648n || v > INT32_MAX)) return null;
+  const shifted = m.recovered >> 12n;
+  let stored = shifted;
+  if (stored > INT32_MAX) stored = INT32_MAX;
+  if (stored < -2147483648n) stored = -2147483648n;
+  return { shifted, stored };
+}
+
+/* Integers v in [lo, hi] with v = r (mod P): v = r + k*P, kmin <= k <= kmax. */
+function candidateSpan(r, P, lo, hi) {
+  const kmin = ceilDiv(lo - r, P), kmax = floorDiv(hi - r, P);
+  if (kmax < kmin) return { kmin, kmax, count: 0n, first: null, last: null };
+  return { kmin, kmax, count: kmax - kmin + 1n, first: r + kmin * P, last: r + kmax * P };
+}
+
+/* Round the rational target to the nearest admissible r + kP, with ties going up. */
+function nearestCandidate(r, P, lo, hi, numerator, denominator = 1n) {
+  const span = candidateSpan(r, P, lo, hi);
+  if (span.count === 0n) return null;
+  const step = P * denominator;
+  let k = floorDiv(2n * (numerator - r * denominator) + step, 2n * step);
+  if (k < span.kmin) k = span.kmin;
+  if (k > span.kmax) k = span.kmax;
+  return r + k * P;
+}
+
+const EXAMPLES = [
+  { key: "article", label: "article example", w: [1001n, -300n, 200n], x: [700n, 401n, -502n] },
+  { key: "negative", label: "same weights, negated activations", w: [1001n, -300n, 200n], x: [-700n, -401n, 502n] },
+  { key: "weight", label: "one weight: 0.25 × 1.0", w: [1024n], x: [65536n] },
+];
+
+/* Everything the page shows for one example. Stage n means "the first n
+ * channels are included". */
+function buildModel(ex) {
+  const w = ex.w, x = ex.x;
+  const K = BigInt(w.length);
+  if (w.length === 0 || w.length !== x.length) throw new Error("need two equal, nonempty vectors");
+  if (K * 128n * 128n > INT32_MAX) throw new Error("a channel sum could exceed INT32");
+  const S = dotDirect(w, x);
+  const B = sumBound(w, x);
+  const plan = planModuli(B);
+  const channels = plan.moduli.map((m) => channel(w, x, m));
+  const stages = [];
+  for (let n = 0; n <= channels.length; n++) {
+    const j = joinChannels(channels.slice(0, n));
+    stages.push({ n, r: j.r, P: j.P, steps: j.steps, span: candidateSpan(j.r, j.P, -B, B) });
+  }
+  const last = stages[stages.length - 1];
+  return { key: ex.key, w, x, K, S, B, moduli: plan.moduli, M: plan.product,
+           channels, stages, recovered: toSigned(last.r, last.P) };
+}
+
+const MODELS = {};
+for (const ex of EXAMPLES) MODELS[ex.key] = buildModel(ex);
+
+/* Text -> BigInt vector, with no float on the way in. Separators: commas,
+ * semicolons or white space; optional square brackets and a leading "w =",
+ * so a line copied from this page pastes back; a Unicode minus is accepted. A leading zero is refused so that "1,050,700" is not silently
+ * read as three numbers. */
+function parseVector(text, name) {
+  let body = String(text == null ? "" : text).replace(/\u2212/g, "-").trim()
+    .replace(/^[A-Za-z]\s*=\s*/, "");
+  if (body.startsWith("[") && body.endsWith("]")) body = body.slice(1, -1).trim();
+  if (body === "") return { ok: false, error: name + ": enter at least one integer" };
+  if (/^[,;]|[,;]$|[,;]\s*[,;]/.test(body))
+    return { ok: false, error: name + ": an integer is missing between separators" };
+  const parts = body.split(/[\s,;]+/);
+  if (parts.length > MAX_K) return { ok: false, error: name + ": at most " + MAX_K + " values" };
+  const values = [];
+  for (const part of parts) {
+    if (!/^[+-]?\d+$/.test(part)) return { ok: false, error: name + ": \"" + part + "\" is not an integer" };
+    if (/^[+-]?0\d/.test(part))
+      return { ok: false, error: name + ": \"" + part + "\" has a leading zero; write numbers without thousands separators" };
+    const v = part.replace(/^[+-]/, "").length > 19 ? null : BigInt(part);
+    if (v === null || v < INT64_LO || v > INT64_HI)
+      return { ok: false, error: name + ": " + part + " does not fit a signed 64-bit integer" };
+    values.push(v);
+  }
+  return { ok: true, values };
+}
+
+/* Typed-in numbers -> { ok, w, x, model } or { ok: false, error }.
+ * w and x are the canonical texts that go into the address bar. */
+const CUSTOM_CACHE = new Map();
+function customModel(wText, xText) {
+  const pw = parseVector(wText, "weights");
+  if (!pw.ok) return pw;
+  const px = parseVector(xText, "activations");
+  if (!px.ok) return px;
+  if (pw.values.length !== px.values.length)
+    return { ok: false, error: "weights and activations need the same count (" +
+             pw.values.length + " and " + px.values.length + ")" };
+  const w = pw.values.join(","), x = px.values.join(",");
+  const key = w + "|" + x;
+  if (!CUSTOM_CACHE.has(key)) {
+    let entry;
+    if (sumBound(pw.values, px.values) === 0n) {
+      entry = { ok: false, error: "the bound is zero, so the sum is 0 and no channel is needed" };
+    } else {
+      try {
+        entry = { ok: true, w, x, model: buildModel({ key: "custom", w: pw.values, x: px.values }) };
+      } catch (e) {
+        entry = { ok: false, error: e.message };
+      }
+    }
+    if (CUSTOM_CACHE.size >= 64) CUSTOM_CACHE.clear();
+    CUSTOM_CACHE.set(key, entry);
+  }
+  return CUSTOM_CACHE.get(key);
+}
+
+/* ============================ pure display helpers ============================ */
+function fmt(v) {
+  const neg = v < 0n;
+  const s = (neg ? -v : v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return (neg ? "-" : "") + s;
+}
+function ordinal(v) {
+  const t = v % 100n, u = v % 10n;
+  const suffix = (t >= 11n && t <= 13n) ? "th" : u === 1n ? "st" : u === 2n ? "nd" : u === 3n ? "rd" : "th";
+  return fmt(v) + suffix;
+}
+/* Keep a "name = value" term on one line (no-break spaces inside it).
+ * A term too long for a narrow column may still wrap after "=" or ",". */
+function nb(text) {
+  const glued = text.replace(/ /g, "\u00a0");
+  return glued.length <= 28 ? glued : glued.replace(/([=,])\u00a0/g, "$1 ");
+}
+/* "mod 256, 255, 253"; a longer list keeps its ends and says how many it holds. */
+function stageLabel(m, i) {
+  if (i === 0) return "no channel";
+  const ms = m.moduli.slice(0, i);
+  return i <= 4 ? "mod " + ms.join(", ")
+    : "mod " + ms[0] + ", " + ms[1] + ", … , " + ms[i - 1] + " (" + i + " channels)";
+}
+function spacingText(st) {
+  if (st.P === 1n) return "every integer in the interval";
+  if (st.span.count === 1n) return "one integer left";
+  return "every " + ordinal(st.P) + " integer";
+}
+function countText(st) {
+  return fmt(st.span.count) + (st.span.count === 1n ? " candidate: " + fmt(st.span.first) : " candidates");
+}
+function statusText(m, n) {
+  const st = m.stages[n], N = m.channels.length;
+  let s = n + " of " + N + (N === 1 ? " channel" : " channels") + " included · combined modulus " + fmt(st.P) + " · " +
+    fmt(st.span.count) + (st.span.count === 1n ? " integer" : " integers") + " in [" +
+    fmt(-m.B) + ", " + fmt(m.B) + "] still " + (st.span.count === 1n ? "matches" : "match");
+  if (n === N) s += " · recovered " + fmt(m.recovered) + " = the direct sum ✓";
+  return s;
+}
+
+/* ---------------- scene state (URL codec; pure string <-> object) ---------------- */
+const ZOOMS = [
+  { label: "whole interval", half: null },
+  { label: "S ± 2,048", half: 2048n },
+  { label: "S ± 40", half: 40n },
+];
+function intIn(v, lo, hi, dflt) {
+  if (typeof v === "string" && !/^-?\d+$/.test(v)) return dflt;
+  const n = Number(v);
+  if (!Number.isSafeInteger(n)) return dflt;
+  return Math.max(lo, Math.min(hi, n));
+}
+function parseScene(search) {
+  const out = {};
+  const s = String(search || "").replace(/^[?#]/, "");
+  for (const part of s.split("&")) {
+    if (!part) continue;
+    const i = part.indexOf("=");
+    if (i < 0) { out[part] = ""; continue; }
+    let value = part.slice(i + 1);
+    try { value = decodeURIComponent(value.replace(/\+/g, " ")); } catch (e) { /* keep the raw text */ }
+    out[part.slice(0, i)] = value;
+  }
+  return out;
+}
+/* Any partial or raw object -> one complete valid scene. A missing or
+ * invalid channel count means "all channels"; custom numbers that do not
+ * validate fall back to the first example. */
+function sanitizeScene(raw) {
+  const r = raw || {};
+  let ex = EXAMPLES[0].key, custom = null;
+  if (r.ex === "custom") {
+    const c = customModel(r.w, r.x);
+    if (c.ok) { ex = "custom"; custom = c; }
+  } else if (Object.prototype.hasOwnProperty.call(MODELS, r.ex)) {
+    ex = r.ex;
+  }
+  const N = (custom ? custom.model : MODELS[ex]).channels.length;
+  const scene = { ex, n: intIn(r.n, 0, N, N), zoom: intIn(r.zoom, 0, ZOOMS.length - 1, 0) };
+  if (custom) { scene.w = custom.w; scene.x = custom.x; }
+  return scene;
+}
+function serializeScene(s) {
+  return "ex=" + s.ex + (s.ex === "custom" ? "&w=" + s.w + "&x=" + s.x : "") + "&n=" + s.n + "&zoom=" + s.zoom;
+}
+/* The model a scene shows. */
+function modelOf(scene) {
+  return scene.ex === "custom" ? customModel(scene.w, scene.x).model : MODELS[scene.ex];
+}
+
+/* ================= pure checks (DOM-less under Node; and in-browser) ================= */
+function runChecks() {
+  let n = 0;
+  const ok = (cond, msg) => {
+    n++;
+    if (!cond) throw new Error("crt self-check failed: " + msg);
+  };
+  const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const throws = (fn) => { try { fn(); } catch (e) { return true; } return false; };
+
+  /* 1. The article's worked numbers, as printed there. */
+  const A = MODELS.article;
+  ok(A.S === 480000n, "direct sum is 480,000");
+  ok(A.B === 1050700n, "bound B is 1,050,700");
+  ok(same(A.moduli, [256n, 255n, 253n]), "planner selects 256, 255, 253");
+  ok(A.M === 16515840n && A.M > 2n * A.B, "combined modulus 16,515,840 exceeds 2B");
+  ok(256n * 255n <= 2n * A.B, "two channels are not enough for this range");
+  const printed = [
+    { w8: [-23n, -44n, -56n], x8: [-68n, -111n, 10n], dot: 5888n, residue: 0n },
+    { w8: [-19n, -45n, -55n], x8: [-65n, -109n, 8n], dot: 5700n, residue: 90n },
+    { w8: [-11n, -47n, -53n], x8: [-59n, -105n, 4n], dot: 5372n, residue: 59n },
+  ];
+  printed.forEach((e, i) => {
+    const c = A.channels[i];
+    ok(same(c.w8, e.w8), "mod " + c.m + " encoded weights");
+    ok(same(c.x8, e.x8), "mod " + c.m + " encoded activations");
+    ok(c.dot === e.dot, "mod " + c.m + " channel sum");
+    ok(c.residue === e.residue, "mod " + c.m + " remainder");
+  });
+  ok(same(A.stages.map((s) => s.span.count), [2101401n, 8209n, 32n, 1n]),
+     "candidate counts 2,101,401 / 8,209 / 32 / 1");
+  ok(same(A.stages.map((s) => s.r), [0n, 0n, 23040n, 480000n]), "partial joins 0, 0, 23,040, 480,000");
+  const third = A.stages[3].steps[2];
+  ok(third.pm === 6n && third.inv === 211n && third.t === 7n, "third step: 6·211 = 1 (mod 253), t = 7");
+  ok(projectionOutput(A).stored === 117n && projectionOutput(MODELS.negative).stored === -118n,
+     "arithmetic shift rounds toward negative infinity");
+  const positive = projectionOutput(buildModel({ w: [32767n], x: [INT32_MAX] }));
+  const negative = projectionOutput(buildModel({ w: [-32768n], x: [INT32_MAX] }));
+  ok(positive.shifted === 17179344888n && positive.stored === INT32_MAX, "positive saturation");
+  ok(negative.shifted === -17179869176n && negative.stored === -2147483648n, "negative saturation");
+  ok(projectionOutput(buildModel({ w: [32768n], x: [1n] })) === null &&
+     projectionOutput(buildModel({ w: [1n], x: [INT32_MAX + 1n] })) === null, "outside the narrow profile");
+  const early = buildModel({ w: [64n, 64n], x: [1n, -1n] });
+  ok(early.stages[1].span.count === 1n && early.channels.length === 2, "one residue can be unique before the whole range is covered");
+
+  /* 2. Invariants for every example on this page. */
+  for (const ex of EXAMPLES) {
+    const m = MODELS[ex.key];
+    for (let i = 0; i < m.moduli.length; i++)
+      for (let j = i + 1; j < m.moduli.length; j++)
+        ok(gcdB(m.moduli[i], m.moduli[j]) === 1n, ex.key + ": moduli pairwise coprime");
+    ok(m.M > 2n * m.B && m.M / m.moduli[m.moduli.length - 1] <= 2n * m.B,
+       ex.key + ": the planner stops at the first sufficient product");
+    for (const c of m.channels) {
+      ok(c.w8.concat(c.x8).every((v) => v >= INT8_LO && v <= INT8_HI), ex.key + " mod " + c.m + ": inputs fit INT8");
+      ok(absB(c.dot) <= m.K * 128n * 128n && m.K * 128n * 128n <= INT32_MAX, ex.key + " mod " + c.m + ": sum fits INT32");
+      ok(c.residue === modB(m.S, c.m), ex.key + " mod " + c.m + ": remainder equals S mod m");
+    }
+    m.stages.forEach((st, i) => {
+      ok(modB(m.S - st.r, st.P) === 0n, ex.key + " stage " + i + ": the true sum is a candidate");
+      ok(st.span.first >= -m.B && st.span.last <= m.B &&
+         st.span.first - st.P < -m.B && st.span.last + st.P > m.B, ex.key + " stage " + i + ": span is tight");
+      if (i === 0) {
+        ok(st.span.count === 2n * m.B + 1n, ex.key + ": with no channel every integer is a candidate");
+      } else if (st.span.count <= 20000n) {
+        let counted = 0n, hit = false;
+        for (let v = st.span.first; v <= m.B; v += st.P) {
+          counted++;
+          if (v === m.S) hit = true;
+          for (let c = 0; c < i; c++)
+            if (modB(v, m.channels[c].m) !== m.channels[c].residue) throw new Error("candidate breaks a congruence");
+        }
+        ok(counted === st.span.count && hit, ex.key + " stage " + i + ": enumeration agrees with the count");
+      }
+    });
+    const lastStage = m.stages[m.stages.length - 1];
+    ok(lastStage.span.count === 1n && lastStage.span.first === m.S, ex.key + ": one candidate is left, and it is S");
+    ok(m.recovered === m.S, ex.key + ": signed reconstruction equals the direct sum");
+    const tb = crtTextbook(m.channels);
+    ok(tb.P === m.M && toSigned(tb.r, tb.P) === m.S, ex.key + ": textbook CRT agrees");
+  }
+  ok(MODELS.negative.recovered === -480000n, "a negative sum is recovered with its sign");
+  const Wt = MODELS.weight;
+  ok(same(Wt.channels.slice(0, 3).map((c) => c.w8[0]), [0n, 4n, 12n]), "F12 code 1024 encodes to 0, 4, 12");
+  ok((Wt.S >> 12n) === 16384n, "0.25 × 1.0 leaves the Q16.16 code of 0.25");
+  ok(nearestCandidate(0n, 256n, -A.B, A.B, 480100n) === 480000n &&
+     nearestCandidate(0n, 256n, -A.B, A.B, 480128n) === 480256n &&
+     nearestCandidate(0n, 256n, -A.B, A.B, 99999999n) === 1050624n, "nearest candidate, with clamping");
+  const beyondFloat = (1n << 62n) + 1n;
+  ok(nearestCandidate(0n, 1n, -beyondFloat, beyondFloat, beyondFloat * 310n, 310n) === beyondFloat &&
+     nearestCandidate(0n, 2n, -10n, 10n, 9n, 10n) === 0n, "wide and fractional pointer positions");
+
+  /* 3. Generated vectors (xorshift64, fixed seed): residue route == direct sum. */
+  const M64 = (1n << 64n) - 1n;
+  let seed = 0x9E3779B97F4A7C15n;
+  const next = () => {
+    seed ^= (seed << 13n) & M64; seed ^= seed >> 7n; seed ^= (seed << 17n) & M64;
+    return seed;
+  };
+  const draw = (bits) => { const half = 1n << BigInt(bits); return (next() % (2n * half)) - half; };
+  let generated = 0;
+  while (generated < 200) {
+    const K = 1 + Number(next() % 6n);
+    const w = [], x = [];
+    for (let j = 0; j < K; j++) { w.push(draw(15)); x.push(draw(31)); }
+    if (sumBound(w, x) === 0n) continue;
+    const m = buildModel({ key: "generated", w, x });
+    const tb = crtTextbook(m.channels);
+    ok(m.recovered === m.S && toSigned(tb.r, tb.P) === m.S &&
+       m.stages[m.stages.length - 1].span.count === 1n, "generated vector " + generated);
+    generated++;
+  }
+
+  /* 4. Pure display helpers and the URL codec. */
+  ok(fmt(1050700n) === "1,050,700" && fmt(-480000n) === "-480,000" && fmt(0n) === "0" && fmt(999n) === "999", "digit grouping");
+  ok(ordinal(256n) === "256th" && ordinal(253n) === "253rd" && ordinal(251n) === "251st" &&
+     ordinal(65280n) === "65,280th" && ordinal(212n) === "212th", "ordinals");
+  ok(serializeScene(sanitizeScene(parseScene("?ex=negative&n=2&zoom=1"))) === "ex=negative&n=2&zoom=1", "URL codec fixed point");
+  ok(serializeScene(sanitizeScene(parseScene("?ex=nope&n=99&zoom=-3"))) === "ex=article&n=3&zoom=0", "URL codec sanitizes");
+  ok(serializeScene(sanitizeScene(parseScene(""))) === "ex=article&n=3&zoom=0", "default scene shows every channel");
+  ok(serializeScene(sanitizeScene(parseScene("?ex=weight"))) === "ex=weight&n=4&zoom=0", "the one-weight example needs four channels");
+  ok(sanitizeScene(parseScene("#ex=article&n=2xyz")).n === 3, "reject a malformed stage number");
+
+  /* 5. Typed-in numbers: parsing, limits, and their place in the URL. */
+  const pv = (text) => parseVector(text, "weights");
+  ok(!pv(" , ; ").ok && !pv("1,,2").ok && !pv("[1,2").ok && !pv("1,2]").ok, "missing values or unmatched brackets");
+  ok(pv("1001, -300 200").ok && same(pv("1001, -300 200").values, [1001n, -300n, 200n]), "commas and spaces separate values");
+  ok(same(pv("[1001;\u2212300;+200]").values, [1001n, -300n, 200n]), "brackets, semicolons, a Unicode minus and a plus sign");
+  ok(same(pv("w = [1001, -300, 200]").values, [1001n, -300n, 200n]) && !pv("weights = 1").ok, "a line copied from the page pastes back");
+  ok(!pv("").ok && !pv("1.5").ok && !pv("abc").ok && !pv("1e3").ok && !pv("0x10").ok, "non-integers are refused");
+  ok(!pv("1,050,700").ok && pv("0, 10, -0").ok, "a thousands-separated number is refused, not split silently");
+  ok(pv("9223372036854775807").ok && pv("-9223372036854775808").ok &&
+     !pv("9223372036854775808").ok && !pv("-9223372036854775809").ok && !pv("1" + "0".repeat(40)).ok,
+     "values are limited to signed 64-bit");
+  ok(pv(Array(MAX_K).fill("1").join(",")).ok && !pv(Array(MAX_K + 1).fill("1").join(",")).ok, "at most " + MAX_K + " values per vector");
+  const typed = customModel("1001, -300, 200", "700 401 -502");
+  ok(typed.ok && typed.model.S === A.S && same(typed.model.moduli, A.moduli) && typed.model.recovered === A.S &&
+     typed.w === "1001,-300,200" && typed.x === "700,401,-502", "the article's numbers typed in give the article's result");
+  ok(!customModel("1,2", "3").ok && !customModel("0,0", "5,6").ok && !customModel("1,2", "0,0").ok && !customModel("1", "").ok,
+     "unequal counts, an empty vector and a zero bound are refused");
+  const wide = customModel("4611686018427387904", "-4611686018427387904");
+  ok(wide.ok && wide.model.S === -(1n << 124n) && wide.model.recovered === wide.model.S &&
+     wide.model.M > 2n * wide.model.B && wide.model.M <= WINDOW_MAX, "a 2^62 by 2^62 product is recovered inside the 128-bit window");
+  const big = "9223372036854775807";
+  ok(!customModel([big, big, big, big].join(","), ["-9223372036854775808", big, big, big].join(",")).ok,
+     "a window beyond 128 bits is refused, as in the engine");
+  /* the widest range: 16 moduli are the longest greedy prefix whose product fits 128 bits */
+  const edge = (wide.model.M - 1n) / 2n;               /* largest B with 2B < M16 */
+  ok(wide.model.moduli.length === 16 && wide.model.M * 191n > WINDOW_MAX && gcdB(wide.model.M, 191n) === 1n,
+     "sixteen channels are the most that fit 128 bits; the next modulus would be 191");
+  ok(planModuli(edge).moduli.length === 16 && throws(() => planModuli(edge + 1n)), "the widest bound is (M16 - 1) / 2, exactly");
+  ok(!customModel(big, "-9223372036854775808").ok && /17th channel/.test(customModel(big, "-9223372036854775808").error),
+     "a full 64-bit by 64-bit product needs a 17th channel and is refused");
+  ok(stageLabel(A, 3) === "mod 256, 255, 253" && stageLabel(A, 0) === "no channel" &&
+     stageLabel(wide.model, 16) === "mod 256, 255, … , 193 (16 channels)", "stage labels: full list up to four channels, then the ends");
+  ok(serializeScene(sanitizeScene(parseScene("?ex=custom&w=3,-4&x=5,6&n=1&zoom=2"))) === "ex=custom&w=3,-4&x=5,6&n=1&zoom=2",
+     "custom numbers: URL codec fixed point");
+  ok(serializeScene(sanitizeScene(parseScene("?ex=custom&w=3%2C-4&x=5+6"))) ===
+     "ex=custom&w=3,-4&x=5,6&n=" + customModel("3,-4", "5,6").model.channels.length + "&zoom=0",
+     "custom numbers: percent-encoding and spaces are decoded");
+  ok(serializeScene(sanitizeScene(parseScene("?ex=custom&w=1,2&x=3"))) === "ex=article&n=3&zoom=0",
+     "custom numbers that do not validate fall back to the article example");
+  ok(modelOf(sanitizeScene({ ex: "custom", w: "3,-4", x: "5,6" })).S === -9n && modelOf(sanitizeScene({})).S === A.S, "modelOf follows the scene");
+  return n;
+}
+
+/* ================================ browser UI ================================ */
+function init() {
+  const el = (id) => document.getElementById(id);
+
+  /* self-check badge */
+  const badge = el("selfcheck");
+  try {
+    const n = runChecks();
+    badge.className = "badge pass";
+    badge.textContent = "self-check: " + n + " checks ✓";
+  } catch (e) {
+    badge.className = "badge fail";
+    badge.textContent = "self-check: FAILED";
+    console.error(e);
+  }
+
+  const UI = {
+    scene: sanitizeScene(parseScene(location.hash || location.search)),
+    noURLSync: false, redraw: false, canvases: [],
+  };
+  const model = () => modelOf(UI.scene);
+  const tip = el("tip");
+
+  function h(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    if (attrs) for (const k of Object.keys(attrs)) {
+      if (k === "class") e.className = attrs[k];
+      else if (k === "text") e.textContent = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    }
+    for (const kid of kids) e.append(kid);
+    return e;
+  }
+
+  /* Exact numbers of 16 digits and more (minGroups 6) get a line-break
+   * opportunity after each comma. It is a <wbr>, not a character, so copied
+   * text is unchanged. */
+  function softBreaks(root, minGroups) {
+    const long = new RegExp("(\\d{1,3}(?:,\\d{3}){" + (minGroups - 1) + ",})");
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const found = [];
+    while (walker.nextNode()) if (long.test(walker.currentNode.data)) found.push(walker.currentNode);
+    for (const node of found) {
+      const parts = node.data.split(long);                          /* odd entries are the long numbers */
+      const frag = document.createDocumentFragment();
+      parts.forEach((part, i) => {
+        if (i % 2 === 0) { if (part) frag.append(part); return; }
+        part.split(",").forEach((group, j, all) => {
+          frag.append(j < all.length - 1 ? group + "," : group);
+          if (j < all.length - 1) frag.append(document.createElement("wbr"));
+        });
+      });
+      node.replaceWith(frag);
+    }
+  }
+
+  /* ---------------- drawing: display-only float math below ---------------- */
+  const INK_RGB = "205, 214, 244", INK = "#cdd6f4", DIM = "#a1a9c1", LINE = "#262c3a",
+        GOLD = "#ffd166", TRACK = "#161b28";
+  const PAD = 5, STRIP_H = 30, AXIS_H = 36;
+  const MONO10 = "10px ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
+
+  function sizeCanvas(cnv, cssH) {  /* devicePixelRatio-aware */
+    const cssW = Math.max(120, cnv.clientWidth || cnv.parentElement.clientWidth - 2);
+    const dpr = window.devicePixelRatio || 1;
+    cnv.width = Math.round(cssW * dpr);
+    cnv.height = Math.round(cssH * dpr);
+    cnv.style.height = cssH + "px";
+    const ctx = cnv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    return { ctx, W: cssW, H: cssH };
+  }
+  /* The axis range, as exact integers. */
+  function viewRange() {
+    const m = model(), z = ZOOMS[UI.scene.zoom];
+    return z.half === null ? [-m.B, m.B] : [m.S - z.half, m.S + z.half];
+  }
+  /* display-only: integer -> pixel */
+  function xOf(v, lo, hi, W) { return PAD + (Number(v - lo) / Number(hi - lo)) * (W - 2 * PAD); }
+
+  function drawStrip(cnv, i) {
+    const m = model(), st = m.stages[i];
+    const [lo, hi] = viewRange();
+    const { ctx, W, H } = sizeCanvas(cnv, STRIP_H);
+    const a = lo > -m.B ? lo : -m.B, b = hi < m.B ? hi : m.B;   /* allowed part of the view */
+    if (b < a) return;
+    const xa = xOf(a, lo, hi, W), xb = xOf(b, lo, hi, W);
+    const tl = Math.round(xa) - 4, tr = Math.round(xb) + 5;          /* room for the end ticks */
+    ctx.fillStyle = TRACK;
+    ctx.fillRect(tl, 4, tr - tl, H - 8);
+    ctx.strokeStyle = LINE;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(tl + 0.5, 4.5, tr - tl - 1, H - 9);
+    if (i > UI.scene.n) return;                                /* not included yet */
+
+    const vis = candidateSpan(st.r, st.P, a, b);               /* exact */
+    if (vis.count > 0n) {
+      const pxPer = (W - 2 * PAD) * Number(st.P) / Number(hi - lo);
+      if (pxPer < 3) {
+        /* Dense candidates form a band, brighter where denser. */
+        const alpha = Math.min(0.66, 0.40 + 0.07 * Math.log10(1 / pxPer + 1));
+        ctx.fillStyle = "rgba(" + INK_RGB + ", " + alpha.toFixed(3) + ")";
+        const x1 = xOf(vis.first, lo, hi, W), x2 = xOf(vis.last, lo, hi, W);
+        ctx.fillRect(x1, 8, Math.max(1, x2 - x1), H - 16);
+      } else {
+        ctx.fillStyle = "rgba(" + INK_RGB + ", 0.7)";
+        const tw = pxPer >= 8 ? 2 : 1;
+        for (let k = vis.kmin; k <= vis.kmax; k++)
+          ctx.fillRect(Math.round(xOf(st.r + k * st.P, lo, hi, W)), 8, tw, H - 16);
+      }
+    }
+    if (m.S >= lo && m.S <= hi) {                               /* the true sum, with a surface ring */
+      const xs = Math.round(xOf(m.S, lo, hi, W));
+      ctx.fillStyle = TRACK;
+      ctx.fillRect(xs - 2, 5, 6, H - 10);
+      ctx.fillStyle = GOLD;
+      ctx.fillRect(xs, 3, 2, H - 6);
+    }
+  }
+
+  function drawAxis() {
+    const m = model();
+    const [lo, hi] = viewRange();
+    const { ctx, W } = sizeCanvas(el("axis"), AXIS_H);
+    ctx.font = MONO10;
+    ctx.textBaseline = "top";
+    ctx.fillStyle = LINE;
+    ctx.fillRect(PAD, 0, W - 2 * PAD, 1);
+    const boxes = [];
+    const label = (text, x, align, y, color) => {
+      const w = ctx.measureText(text).width;
+      let left = align === "left" ? x : align === "right" ? x - w : x - w / 2;
+      left = Math.max(PAD, Math.min(W - PAD - w, left));
+      for (const bx of boxes) if (bx.y === y && left < bx.r + 8 && left + w > bx.l - 8) return false;
+      boxes.push({ y, l: left, r: left + w });
+      ctx.fillStyle = color;
+      ctx.fillText(text, left, y);
+      return true;
+    };
+    const tickAt = (v, color, hgt) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(xOf(v, lo, hi, W)), 0, 1, hgt);
+    };
+    /* row 1: the true sum, right under its marker. A value too long for
+     * the row is in the next card; the label then only names it. */
+    if (m.S >= lo && m.S <= hi) {
+      const xs = Math.round(xOf(m.S, lo, hi, W));
+      ctx.fillStyle = GOLD;
+      ctx.fillRect(xs, 0, 2, 5);
+      const full = "S = " + fmt(m.S);
+      label(ctx.measureText(full).width <= W - 2 * PAD ? full : "S", xs + 1, "center", 7, INK);
+    }
+    /* row 2: the ends of the axis, and zero when it fits. Ends too long to
+     * sit side by side are named instead of spelled out. */
+    const z = ZOOMS[UI.scene.zoom];
+    let loText = fmt(lo), hiText = fmt(hi);
+    if (ctx.measureText(loText).width + ctx.measureText(hiText).width + 40 > W - 2 * PAD) {
+      loText = z.half === null ? "\u2212B" : "S \u2212 " + fmt(z.half);
+      hiText = z.half === null ? "+B" : "S + " + fmt(z.half);
+    }
+    tickAt(lo, DIM, 4); label(loText, xOf(lo, lo, hi, W), "left", 22, DIM);
+    tickAt(hi, DIM, 4); label(hiText, xOf(hi, lo, hi, W), "right", 22, DIM);
+    if (lo < 0n && hi > 0n && label("0", xOf(0n, lo, hi, W), "center", 22, DIM)) tickAt(0n, DIM, 4);
+  }
+
+  function draw() {
+    UI.canvases.forEach((c, i) => drawStrip(c, i));
+    drawAxis();
+  }
+
+  /* ---------------- tooltip: exact integer nearest the pointer ---------------- */
+  function hideTip() { tip.style.display = "none"; }
+  function showTip(e, i) {
+    const m = model(), st = m.stages[i];
+    if (i > UI.scene.n) { hideTip(); return; }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const [lo, hi] = viewRange();
+    /* Convert only pixel distances to subpixels. Keep the integer axis exact. */
+    const width = Math.max(1, rect.width - 2 * PAD);
+    const offset = Math.min(width, Math.max(0, e.clientX - rect.left - PAD));
+    const units = BigInt(Math.round(width * 1024));
+    const target = lo * units + (hi - lo) * BigInt(Math.round(offset * 1024));
+    const a = lo > -m.B ? lo : -m.B, b = hi < m.B ? hi : m.B;
+    const c = nearestCandidate(st.r, st.P, a, b, target, units);
+    tip.replaceChildren();
+    if (c === null) {
+      tip.append(h("div", { class: "k", text: "no candidate in this part of the axis" }));
+    } else {
+      tip.append(h("div", { class: "v", text: fmt(c) }));
+      tip.append(h("div", { class: "k", text: i === 0 ? "no remainder to satisfy yet"
+        : m.channels.slice(0, i).map((ch) => "≡ " + ch.residue + " (mod " + ch.m + ")").join(" · ") }));
+      tip.append(h("div", { class: "k", text: c === m.S ? "this is the true sum S"
+        : "not the sum: off by " + fmt(absB(c - m.S)) }));
+    }
+    softBreaks(tip, 6);
+    tip.style.display = "block";
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - tw - 8, e.clientX + 12)) + "px";
+    tip.style.top = Math.max(8, e.clientY - th - 14) + "px";
+  }
+
+  /* ---------------- DOM that depends on the example ---------------- */
+  function gauge(v) {                 /* display-only: an INT8 value on its range */
+    const g = h("span", { class: "g8", "aria-hidden": "true" });
+    if (v !== 0n) {
+      const bar = h("i");
+      bar.style.width = (Math.abs(Number(v)) / 128 * 50).toFixed(2) + "%";
+      if (v < 0n) { bar.style.right = "50%"; bar.style.background = "var(--neg)"; }
+      else { bar.style.left = "50%"; bar.style.background = "var(--pos)"; }
+      g.append(bar);
+    }
+    return g;
+  }
+  function channelPanel(c) {
+    const body = h("tbody");
+    c.w8.forEach((a, j) => body.append(h("tr", null,
+      h("td", { text: String(j + 1) }),
+      h("td", null, gauge(a), h("span", { class: "num", text: String(a) })),
+      h("td", null, gauge(c.x8[j]), h("span", { class: "num", text: String(c.x8[j]) })),
+      h("td", { text: fmt(c.products[j]) }))));
+    const foot = h("tfoot", null,
+      h("tr", null, h("td", { colspan: "3", text: "INT32 sum" }), h("td", { text: fmt(c.dot) })),
+      h("tr", null, h("td", { colspan: "3", text: "remainder mod " + c.m }),
+        h("td", null, h("b", { text: String(c.residue) }))));
+    return h("article", { class: "chan", "aria-label": "channel modulo " + c.m },
+      h("div", { class: "hdr" }, h("b", { text: "mod " + c.m }), h("span", { class: "chip", text: "included" })),
+      h("table", { class: "prod" },
+        h("thead", null, h("tr", null, h("th", { text: "j" }), h("th", { text: "w mod m" }),
+          h("th", { text: "x mod m" }), h("th", { text: "product" }))),
+        body, foot));
+  }
+
+  function mount() {
+    const m = model(), N = m.channels.length;
+    const sb = el("stagebtns");
+    sb.replaceChildren();
+    for (let i = 0; i <= N; i++) {
+      const b = h("button", { "data-n": String(i), "aria-pressed": "false",
+        "aria-label": i === 0 ? "no channel" : "first " + i + (i === 1 ? " channel" : " channels"),
+        text: String(i) });
+      b.addEventListener("click", () => setScene({ n: i }));
+      sb.append(b);
+    }
+    syncInputs();
+    el("vw").replaceChildren(h("span", { class: "k", text: "weights" }), h("span", { text: "w = [" + m.w.join(", ") + "]" }));
+    el("vx").replaceChildren(h("span", { class: "k", text: "activations" }), h("span", { text: "x = [" + m.x.join(", ") + "]" }));
+    el("vs").replaceChildren(h("span", { class: "k", text: "direct sum" }), h("span", { text: "S = Σ wⱼ·xⱼ = " + fmt(m.S) }));
+    el("vb").replaceChildren(h("span", { class: "k", text: "bound" }),
+      h("span", { text: nb("B = (Σ|wⱼ|) · max|xⱼ| = " + fmt(m.B)) + ", so S lies in " + nb("[" + fmt(-m.B) + ", " + fmt(m.B) + "]") }));
+    el("vm").replaceChildren(h("span", { class: "k", text: "moduli" }),      /* may wrap after a "·" */
+      h("span", { text: m.moduli.join("\u00a0· ") + nb(" = " + fmt(m.M)) + " > " + nb("2B = " + fmt(2n * m.B)) }));
+    document.querySelector("main").classList.toggle("long", m.M >= 10n ** 15n);
+    el("stnote").textContent = "Candidates are the integers in [" + fmt(-m.B) + ", " + fmt(m.B) +
+      "] that agree with every included remainder.";
+
+    const strips = el("strips");
+    strips.replaceChildren();
+    UI.canvases = [];
+    const rows = el("stagerows");
+    rows.replaceChildren();
+    m.stages.forEach((st, i) => {
+      const cnv = h("canvas", { class: "strip", role: "img",
+        "aria-label": stageLabel(m, i) + ": " + countText(st) });
+      cnv.addEventListener("pointermove", (e) => showTip(e, i));
+      cnv.addEventListener("pointerdown", (e) => showTip(e, i));
+      /* a mouse readout follows the pointer; a touch readout stays until the next touch elsewhere */
+      cnv.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hideTip(); });
+      cnv.addEventListener("pointercancel", hideTip);
+      strips.append(h("div", { class: "stage" },
+        h("div", { class: "cap" },
+          h("span", { class: "what", text: stageLabel(m, i) }),
+          h("span", { class: "how", text: spacingText(st) }),
+          h("span", { class: "cnt", text: countText(st) })),
+        cnv));
+      UI.canvases.push(cnv);
+      rows.append(h("tr", null, h("td", { text: stageLabel(m, i) }),
+        h("td", { text: fmt(st.P) }), h("td", { text: fmt(st.span.count) })));
+    });
+
+    softBreaks(rows, 3);
+    const cg = el("chgrid");
+    cg.replaceChildren();
+    for (const c of m.channels) cg.append(channelPanel(c));
+    update();
+  }
+
+  /* ---------------- everything that depends on the stage or the axis ---------------- */
+  function renderCandidates(m, n) {
+    const st = m.stages[n], box = el("candlist");
+    box.replaceChildren(h("span", { class: "k", text: "candidates with " + (n === 0 ? "no channel" : stageLabel(m, n)) + ": " }),
+      fmt(st.span.count));
+    if (st.span.count <= 40n) {
+      const list = h("div", { class: "cands" });
+      for (let v = st.span.first; v <= st.span.last; v += st.P)
+        list.append(h("span", v === m.S ? { class: "s", text: fmt(v) + " = S" } : { text: fmt(v) }));
+      box.append(list);
+    } else {
+      const f = st.span.first, l = st.span.last, P = st.P;
+      box.append(h("div", { class: "k", text: [f, f + P, f + 2n * P].map(fmt).join(", ") + ", … , " +
+        [l - 2n * P, l - P, l].map(fmt).join(", ") + " (" + spacingText(st) + ")" }));
+    }
+  }
+
+  function renderRecon(m, n) {
+    const box = el("recon"), st = m.stages[n], N = m.channels.length;
+    box.replaceChildren(h("div", { class: "step" }, h("span", { class: "k", text: "start" }), h("span", { text: nb("r = 0") + " · " + nb("P = 1") })));
+    for (const s of st.steps) {
+      box.append(h("div", { class: "step" },
+        h("span", { class: "k", text: "mod " + s.m }),
+        h("span", null,
+          [nb("a = " + s.a), nb("P mod m = " + s.pm), nb("P⁻¹ = " + s.inv), nb("t = " + s.t)].join(" · ") + " · ",
+          h("span", { class: "res", text: nb("r = " + fmt(s.r)) + " · " + nb("P = " + fmt(s.P)) }))));
+    }
+    if (n < N) {
+      const progress = st.span.count === 1n
+        ? "Only this sum fits already. The planner continues to guarantee uniqueness for every sum in the interval."
+        : fmt(st.span.count) + " integers still fit.";
+      box.append(h("div", { class: "step" }, h("span", { class: "k", text: "range" }),
+        h("span", { text: nb("P = " + fmt(st.P)) + " ≤ " + nb("2B = " + fmt(2n * m.B)) + ". " + progress })));
+      return;
+    }
+    const half = st.P / 2n;
+    box.append(h("div", { class: "step" }, h("span", { class: "k", text: "signed" }),
+      h("span", { text: (st.r > half
+        ? nb("r > P/2 = " + fmt(half)) + ", so " + nb("S = r − P = " + fmt(m.recovered))
+        : nb("r ≤ P/2 = " + fmt(half)) + ", so " + nb("S = r = " + fmt(m.recovered))) + " · equals the direct sum ✓" })));
+    const output = projectionOutput(m);
+    let text = "The raw sum is exact. The F12 projection requires signed 16-bit weights and signed 32-bit activations.";
+    if (output) {
+      text = "For F12 weights and Q16.16 activations, " + nb("S >> 12 = " + fmt(output.shifted)) + ". ";
+      if (output.shifted !== output.stored) text += "Clamp to INT32. ";
+      text += "Stored Q16.16 code = " + fmt(output.stored);
+    }
+    box.append(h("div", { class: "step" }, h("span", { class: "k", text: "output" }), h("span", { text })));
+  }
+
+  function update() {
+    const m = model(), N = m.channels.length, n = UI.scene.n;
+    el("exsel").value = UI.scene.ex;
+    for (const b of el("stagebtns").children)
+      b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-n")) === n));
+    for (const b of el("zoombtns").children)
+      b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-z")) === UI.scene.zoom));
+    el("btnAdd").textContent = n < N ? "add channel mod " + m.moduli[n] : "start over";
+    Array.from(el("strips").children).forEach((row, i) => {
+      row.classList.toggle("cur", i === n);
+      row.classList.toggle("future", i > n);
+      row.querySelector(".how").textContent = i > n ? "not included yet" : spacingText(m.stages[i]);
+      row.querySelector(".cnt").textContent = i > n ? "" : countText(m.stages[i]);
+    });
+    Array.from(el("stagerows").children).forEach((tr, i) => tr.classList.toggle("cur", i === n));
+    Array.from(el("chgrid").children).forEach((panel, i) => {
+      const chip = panel.querySelector(".chip");
+      panel.classList.toggle("off", i >= n);
+      chip.classList.toggle("on", i < n);
+      chip.textContent = i < n ? "included" : "not included";
+    });
+    el("status").textContent = statusText(m, n);
+    renderCandidates(m, n);
+    renderRecon(m, n);
+    const main = document.querySelector("main");
+    softBreaks(main, 6);
+    draw();
+    syncURL();
+  }
+
+  /* The address bar always carries the current scene. Some file:// setups
+   * refuse replaceState; the page still works, links just stop updating. */
+  function syncURL() {
+    if (UI.noURLSync) return;
+    try {
+      history.replaceState(null, "", location.pathname + "#" + serializeScene(UI.scene));
+    } catch (e) { UI.noURLSync = true; }
+  }
+
+  /* Which numbers a scene shows: an example key, or the custom vectors. */
+  const numbersOf = (scene) => scene.ex + "|" + (scene.w || "") + "|" + (scene.x || "");
+  function setScene(patch) {
+    const before = numbersOf(UI.scene);
+    const raw = Object.assign({}, UI.scene, patch);
+    const newNumbers = patch.ex !== undefined || patch.w !== undefined || patch.x !== undefined;
+    if (newNumbers && patch.n === undefined) raw.n = undefined;        /* new numbers: show every channel */
+    UI.scene = sanitizeScene(raw);
+    hideTip();
+    if (numbersOf(UI.scene) !== before) mount(); else update();
+  }
+
+  /* ---------------- typed-in numbers ---------------- */
+  const HINT = "Separate up to " + MAX_K + " signed 64-bit integers with spaces or commas. Omit thousands separators. Shared links include your inputs.";
+  function setMsg(text, bad) {
+    const box = el("inmsg");
+    box.textContent = text;
+    box.classList.toggle("bad", !!bad);
+    el("inalert").textContent = bad ? text : "";          /* announced only when an apply fails */
+  }
+  function markInputs(error) {                              /* which box an error names; null clears both */
+    el("inw").setAttribute("aria-invalid", String(error !== null && !/^activations:/.test(error)));
+    el("inx").setAttribute("aria-invalid", String(error !== null && !/^weights:/.test(error)));
+  }
+  /* The boxes show the numbers in use, in canonical form. */
+  function syncInputs() {
+    const m = model();
+    el("inw").value = m.w.join(", ");
+    el("inx").value = m.x.join(", ");
+    markInputs(null);
+    setMsg(HINT, false);
+  }
+  /* While typing: a quiet note on what the boxes hold; nothing is marked wrong yet. */
+  function previewInputs() {
+    const c = customModel(el("inw").value, el("inx").value);
+    markInputs(null);
+    if (!c.ok) { setMsg("not ready · " + c.error, false); return; }
+    const K = c.model.w.length, N = c.model.channels.length;
+    setMsg("ready: " + K + (K === 1 ? " product, " : " products, ") + N + (N === 1 ? " channel" : " channels") +
+      " · press Enter or the button to use them", false);
+  }
+  function applyInputs() {
+    const c = customModel(el("inw").value, el("inx").value);
+    if (!c.ok) {
+      markInputs(c.error);
+      setMsg(c.error, true);
+      el("exsel").value = UI.scene.ex;
+      return;
+    }
+    /* numbers that equal an example stay that example */
+    const preset = EXAMPLES.find((ex) => ex.w.join(",") === c.w && ex.x.join(",") === c.x);
+    setScene(preset ? { ex: preset.key } : { ex: "custom", w: c.w, x: c.x });
+    syncInputs();
+  }
+
+  /* ---------------- controls ---------------- */
+  for (const ex of EXAMPLES) el("exsel").append(h("option", { value: ex.key, text: ex.label }));
+  el("exsel").append(h("option", { value: "custom", text: "custom numbers" }));
+  el("exsel").addEventListener("change", (e) => {
+    if (e.target.value === "custom") {
+      applyInputs();
+      if (UI.scene.ex !== "custom") {                 /* nothing typed yet: point at the boxes */
+        if (!el("inmsg").classList.contains("bad")) setMsg("Edit the numbers in the two boxes, then press Enter.", false);
+        el("inw").focus();
+      }
+    }
+    else setScene({ ex: e.target.value });
+  });
+  for (const id of ["inw", "inx"]) {
+    el(id).addEventListener("input", previewInputs);
+    el(id).addEventListener("keydown", (e) => { if (e.key === "Enter") { applyInputs(); e.preventDefault(); } });
+  }
+  el("btnApply").addEventListener("click", applyInputs);
+  ZOOMS.forEach((z, i) => {
+    const b = h("button", { "data-z": String(i), "aria-pressed": "false", text: z.label });
+    b.addEventListener("click", () => setScene({ zoom: i }));
+    el("zoombtns").append(b);
+  });
+  el("btnAdd").addEventListener("click", () => {
+    const N = model().channels.length;
+    setScene({ n: UI.scene.n < N ? UI.scene.n + 1 : 0 });
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (!(e.target instanceof Element) || !e.target.closest("canvas.strip")) hideTip();
+  });
+  window.addEventListener("scroll", hideTip, { passive: true });
+  window.addEventListener("resize", () => {
+    if (UI.redraw) return;
+    UI.redraw = true;
+    requestAnimationFrame(() => { UI.redraw = false; draw(); });
+  });
+
+  /* help overlay + keyboard (focus moves into the dialog and back) */
+  const help = el("help");
+  let helpReturnFocus = null;
+  const toggleHelp = (force) => {
+    const open = force !== undefined ? force : !help.classList.contains("open");
+    if (open === help.classList.contains("open")) return;
+    help.classList.toggle("open", open);
+    document.querySelector("main").inert = open;
+    if (open) {
+      helpReturnFocus = document.activeElement;
+      el("helpBox").focus();
+    } else if (helpReturnFocus && helpReturnFocus.focus) {
+      helpReturnFocus.focus();
+      helpReturnFocus = null;
+    }
+  };
+  el("helpbtn").addEventListener("click", () => toggleHelp());
+  el("helpclose").addEventListener("click", () => toggleHelp(false));
+  help.addEventListener("click", (e) => { if (e.target === help) toggleHelp(false); });
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Escape") { toggleHelp(false); return; }
+    const tag = e.target && e.target.tagName;
+    if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;   /* typing never drives the page */
+    if (e.key === "?") { toggleHelp(); e.preventDefault(); return; }
+    if (help.classList.contains("open")) return;
+    const N = model().channels.length;
+    if (e.key === "ArrowRight") { setScene({ n: Math.min(N, UI.scene.n + 1) }); e.preventDefault(); }
+    else if (e.key === "ArrowLeft") { setScene({ n: Math.max(0, UI.scene.n - 1) }); e.preventDefault(); }
+    else if (e.key === "z" || e.key === "Z") setScene({ zoom: (UI.scene.zoom + 1) % ZOOMS.length });
+    else if (/^[0-9]$/.test(e.key) && Number(e.key) <= N) setScene({ n: Number(e.key) });
+  });
+
+  window.addEventListener("hashchange", () => {
+    UI.scene = sanitizeScene(parseScene(location.hash));
+    hideTip();
+    mount();
+  });
+
+  /* scripted capture and tests: read or set the whole scene */
+  window.VIZ = {
+    ready: true,
+    getScene: () => Object.assign({}, UI.scene),
+    setScene: (s) => setScene(s || {}),
+  };
+
+  mount();
+}
+
+const IS_BROWSER = typeof document !== "undefined";
+if (!IS_BROWSER) {
+  const checks = runChecks();
+  globalThis.__PAGE_CHECK__ = { page: "crt", pass: true, checks };
+} else {
+  init();
+}
+</script>
+</body>
+</html>

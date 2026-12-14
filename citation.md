@@ -1,10 +1,27 @@
 # How to cite this work
 
-## Current software release
+## Software and interactive INT8 example
 
-Mićić, Nenad (2026). *Exact fixed-point inference for language models (int-llm-exact-inference)* (version 0.1.1). Computer software. <https://github.com/nmicic/int-llm-exact-inference> · [Doi](https://doi.org/10.5281/zenodo.25017344)
+Mićić, Nenad (2026). *Exact fixed-point inference for language models (int-llm-exact-inference)* (version 0.1.2). Computer software. <https://github.com/nmicic/int-llm-exact-inference> · [Zenodo archive for all versions](https://doi.org/10.5281/zenodo.25017343)
 
-[Tagged source](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1) · [Citation metadata](CITATION.cff)
+The worked example and interactive visualization first appear in v0.1.2. [Tagged source](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.2) · [Article](docs/int8-crt.md) · [PDF](docs/int8-crt.pdf) · [Citation metadata](CITATION.cff)
+
+```bibtex
+@misc{micic2026exactinference012,
+  author       = {Mićić, Nenad},
+  title        = {{Exact fixed-point inference for language models (int-llm-exact-inference)}},
+  year         = {2026},
+  version      = {0.1.2},
+  howpublished = {Computer software. https://github.com/nmicic/int-llm-exact-inference},
+  url          = {https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.2}
+}
+```
+
+## Archived software release v0.1.1
+
+Mićić, Nenad (2026). *Exact fixed-point inference for language models (int-llm-exact-inference)* (version 0.1.1). Computer software. <https://github.com/nmicic/int-llm-exact-inference> · [DOI](https://doi.org/10.5281/zenodo.25017344)
+
+[Tagged source](https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1) · [Archived citation metadata](https://github.com/nmicic/int-llm-exact-inference/blob/v0.1.1/CITATION.cff)
 
 ```bibtex
 @misc{micic2026exactinference011,

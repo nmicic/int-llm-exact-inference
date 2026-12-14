@@ -3,14 +3,12 @@ message: "Please include https://github.com/nmicic/int-llm-exact-inference when 
 type: software
 title: "Exact fixed-point inference for language models (int-llm-exact-inference)"
 repository-code: "https://github.com/nmicic/int-llm-exact-inference"
-url: "https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.1"
+url: "https://github.com/nmicic/int-llm-exact-inference/tree/v0.1.2"
 authors:
   - family-names: "Mićić"
     given-names: "Nenad"
     orcid: "https://orcid.org/0009-0005-6816-8621"
-version: "0.1.1"
-date-released: "2026-12-09"
-doi: "10.5281/zenodo.25017344"
+version: "0.1.2"
 license: Apache-2.0
 abstract: >-
   The release includes the fixed-point TinyLlama-1.1B runner for CPU and CUDA,
@@ -18,6 +16,8 @@ abstract: >-
   covers 11 checkpoints, including Qwen2.5-7B-Instruct. For each tested
   checkpoint both engines reproduced the rounded model’s integer reference
   scores bit for bit. The report compares request latency with PyTorch BF16.
+  An interactive demonstration and a worked example show how INT8 residue
+  products recover an exact signed dot product using the Chinese remainder theorem.
 keywords:
   - fixed-point arithmetic
   - deterministic inference

@@ -9,7 +9,7 @@ Given the same integer checkpoint and tokens, this runtime produces identical ne
 
 **This release ships the TinyLlama-1.1B-Chat runner.** For a 64-token prompt followed by 32 decode steps, PyTorch BF16 took **1.73× as long on an RTX 5090** and **1.95× as long on a Ryzen 7 7700**. Experimental ports of SmolLM2, LLM-jp, Qwen2.5 (0.5B and 7B), Qwen3, OLMo and Phi-3 Mini bring the total to **11 checkpoints across five architectures**. All eleven matched their integer reference on both devices. Integer was faster at generating tokens after a 64-token prompt. PyTorch BF16 processed long prompts faster on the GPU.
 
-[Benchmark tables](#where-the-speedup-holds) · [Validation report](RESULTS.md) · [Article draft](publication/article.md) · [How to cite](citation.md) · [All versions on Zenodo](https://doi.org/10.5281/zenodo.25017343)
+[Benchmark tables](#where-the-speedup-holds) · [Validation report](RESULTS.md) · [Interactive INT8 and CRT example](https://nmicic.github.io/int-llm-exact-inference/#ex=article&n=0&zoom=0) · [How to cite](citation.md) · [All versions on Zenodo](https://doi.org/10.5281/zenodo.25017343)
 
 ## Where the speedup holds
 
@@ -44,6 +44,8 @@ The floating runtime also matters. At 64+32, integer Qwen2.5-7B beat llama.cpp w
 The converter rounds TinyLlama’s weights to 16-bit integers. The checkpoint occupies 2.20 GB, about the same as BF16, and activations have 16 fractional bits in a 32-bit integer (Q16.16). The CPU reads bit-packed weight rows. For GPU prefill, CUDA splits integers into signed bytes (*byte limbs*), multiplies them on INT8 Tensor Cores, accumulates in INT32 and recombines the partial sums exactly. Both devices use direct integer kernels for decode. Building GPU byte planes on demand cut TinyLlama’s setup memory from 3.71 GB to 1.79 GB and raised 64+32 latency to 56.50 ms. Even Qwen2.5-7B fit on the 32 GiB 5090 at 64+32, using 10.55 GiB streamed or 22.72 GiB cached. [Kernel details](inference/FAST.md) · [TinyLlama measurements](RESULTS.md) · [7B memory](docs/MODEL_SUPPORT.md#prompt-length-and-floating-runtime)
 
 In my Cunningham chain search I used the Chinese remainder theorem (CRT) to combine residues. I tried the same idea for dot products here. Byte limbs gave the shorter TinyLlama prefill in **10 of 12 comparisons**. CRT won the two 256-token cases with Q16.48 state and cached residues, saving 8–9% of prefill time while using 3.0–3.4× as much device memory at setup. [Cunningham chain search](https://github.com/nmicic/cunningham-chain-search) · [All twelve comparisons](inference/WIDTH.md)
+
+**Try one dot product.** Three remainders narrow 2,101,401 possible integers to a single answer, **480,000**. Add the channels one at a time, change the inputs, or open `viz/index.html` offline. [Interactive example](https://nmicic.github.io/int-llm-exact-inference/#ex=article&n=0&zoom=0) · [Worked example](docs/int8-crt.md) · [PDF](docs/int8-crt.pdf)
 
 ## Exact logits and prediction quality
 
@@ -82,8 +84,9 @@ The CI workflow builds the CPU engines and checks the recorded results. [Numeric
 | Release citation, author ORCID and a separate citation for the 11-checkpoint comparison | [Citation guide](citation.md) |
 | Where to find the raw TinyLlama timing samples, quality scores and digests | [Measurement files](results/README.md) |
 | Three fresh-build sessions reproduced the 64+32 result on both devices. Includes alternate prompts and how to pool the samples. | [Repeat measurements](results/repeatability/README.md) |
-| An illustrated account of how prefill and decode shaped the TinyLlama result | [Article draft](publication/article.md) |
-| The fixed-point checkpoint format, intended use and measured limits | [Hugging Face model card template](publication/huggingface/README.md) |
+| How Euler’s identity and Cunningham chains led to exact INT8 dot products, with runnable Python and C examples | [INT8 and CRT](docs/int8-crt.md) · [PDF](docs/int8-crt.pdf) · [Offline visualization](viz/index.html) |
+| How prefill and decode shaped the TinyLlama and Qwen results | [Timing article on Hugging Face](https://huggingface.co/blog/nmicic/int-llm-exact-inference) |
+| The two-byte checkpoint, intended use and measured limits | [TinyLlama MGWI on Hugging Face](https://huggingface.co/nmicic/TinyLlama-1.1B-Chat-v1.0-MGWI) |
 | How to stage the checkpoint, model card, license and checksums for the Hub | [Publication guide](publication/README.md) |
 
 <a name="related-int-llm-repositories"></a>
